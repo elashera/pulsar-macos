@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "devices": {
+    "mx_master_3s": {
+      "modelId": "2b043",
+      "modelIds": [
+        "2b043",
+        "2b034"
+      ],
+      "displayName": "MX Master 3S",
+      "type": "MOUSE",
+      "asset_path": "v1/devices/mx_master_3s/",
+      "files": [
+        {
+          "name": "manifest.json",
+          "sha256": "9cfd0db8d99d7d69a988e6ea26c9ed1b889f38e9fbf7c936534ab5a606637f5f",
+          "bytes": 9019
+        },
+        {
+          "name": "core_metadata.json",
+          "sha256": "a550a5c3cb9ae0a35a4cc23550f262b8213fbdca61f013c177f7a76b42a30a82",
+          "bytes": 7746
+        },
+        {
+          "name": "front_core.png",
+          "sha256": "edd0055ce614da1d7448d1b579bb15dcb454cab31a835820a3a25834a84f9f51",
+          "bytes": 164958
+        },
+        {
+          "name": "side_core.png",
+          "sha256": "313e60546908ec9712814be8e56a81d613d1ed3c3f87b024e6b9e635c5f72eb7",
+          "bytes": 164149
+        }
+      ]
+    }
+  }
+}
