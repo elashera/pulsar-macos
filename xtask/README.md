@@ -1,4 +1,4 @@
-# OpenLogi xtask
+# Pulsar xtask
 
 `xtask` is the repository-level entry point for development tasks that need Rust
 or cross-language orchestration. Run it from the repository root:
@@ -15,10 +15,10 @@ devenv shell -- cargo run -p xtask -- <command>
   run; a job it cannot is skipped with a reason, never passed.
 - `macos icon` — compile `design/icon/openlogi.icon` into the `AppIcon.icns` and
   `Assets.car` under `crates/openlogi-desktop/icon/`.
-- `macos bundle [--channel dev|production]` — build `OpenLogi.app` and embed the
+- `macos bundle [--channel dev|production]` — build `Pulsar.app` and embed the
   agent and overlay helpers.
 - `macos dev-bundle --binary <path>` — wrap a freshly built desktop binary in
-  `target/dev/OpenLogi.app`. Driven by the Cargo runner, not run by hand.
+  `target/dev/Pulsar.app`. Driven by the Cargo runner, not run by hand.
 - `macos dmg` — package an existing app bundle into the branded DMG.
 - `macos package` — build the app bundle, embed Sparkle when given its public key,
   optionally sign it, then create the branded DMG.
@@ -63,14 +63,14 @@ devenv shell -- cargo run -p xtask -- <command>
 
 ### Bundle identity
 
-macOS keys TCC grants to a bundle's code identity, and OpenLogi keys its config
+macOS keys TCC grants to a bundle's code identity, and Pulsar keys its config
 profile to the identifier's suffix — so the identity decides whose permission
 grants and whose settings a build inherits. Every bundle therefore gets it
 written explicitly and read back:
 
 | channel | app | agent helper | overlay helper |
 |---|---|---|---|
-| `production` | `org.openlogi.openlogi` / OpenLogi | `org.openlogi.agent` / OpenLogi Agent | `org.openlogi.overlay` / OpenLogi Overlay |
+| `production` | `org.pulsar.app` / Pulsar | `org.pulsar.agent` / Pulsar Agent | `org.pulsar.overlay` / Pulsar Overlay |
 | `dev` | the same, suffixed `-dev` / ` Dev` | | |
 
 `macos bundle` defaults to `--channel dev`, so a local build can never claim the
@@ -84,7 +84,7 @@ when the release workflow shipped `.dev` identifiers.
 
 `macos package --agent-provisioning-profile` (`OPENLOGI_AGENT_PROVISIONING_PROFILE`)
 takes the agent's Developer ID provisioning profile, which grants
-`com.apple.developer.hid.virtual.device` to `org.openlogi.agent`. It needs
+`com.apple.developer.hid.virtual.device` to `org.pulsar.agent`. It needs
 `--sign-identity`. `bundle/provisioning.rs` checks the profile before the
 build, embeds it as the agent's `Contents/embedded.provisionprofile`, signs the
 agent with exactly the entitlements the virtual HID keyboard needs, and then
@@ -100,7 +100,7 @@ profile expires on 2044-10-15, and its certificate expires on 2031-01-20. When
 either is renewed:
 
 1. In the Apple Developer portal, create a Developer ID profile for the
-   `org.openlogi.agent` App ID with the current Developer ID Application
+   `org.pulsar.agent` App ID with the current Developer ID Application
    certificate. The App ID must keep the HID Virtual Device capability.
 2. Put the profile's base64 in the `APPLE_AGENT_PROVISIONING_PROFILE` variable
    of the `OpenLogi Release` 1Password Environment (`docs/DEVELOPMENT.md`,
@@ -124,7 +124,7 @@ CI can cross-compile either distribution architecture.
 Given `OPENLOGI_SPARKLE_PUBLIC_ED_KEY` (or `--sparkle-public-key`), `macos package`
 embeds the pinned Sparkle release (`bundle/sparkle.rs`: version and archive
 SHA-256, cached under `target/sparkle/`) as `Contents/Frameworks/Sparkle.framework`,
-drops its XPC services (OpenLogi is not sandboxed), and stamps the `SU*` keys
+drops its XPC services (Pulsar is not sandboxed), and stamps the `SU*` keys
 into `Info.plist`. The feed URL comes from `support/update_feed.rs`: one appcast
 per architecture under `OPENLOGI_UPDATE_BASE_URL`, because each architecture
 ships its own DMG. `release appcast` and `release channels` write those feeds
@@ -143,9 +143,9 @@ dispatches are built that way.
 
 ### The dev bundle
 
-`macos dev-bundle` assembles `target/dev/OpenLogi.app` around the binary Cargo
-just built, so `cargo run -p openlogi-desktop` gets an app name, a Dock icon, an
-`openlogi://` registration and a stable signed identity. It reuses everything
+`macos dev-bundle` assembles `target/dev/Pulsar.app` around the binary Cargo
+just built, so `cargo run -p openlogi-desktop` gets an app name, a Dock icon, a
+`pulsar://` registration and a stable signed identity. It reuses everything
 `macos bundle` uses — the identity table, the helper table, the `Info.plist`
 templates — which is the point: the two were separate implementations until
 they drifted far enough that the dev overlay shipped without an icon and the

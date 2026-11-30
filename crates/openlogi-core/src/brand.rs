@@ -1,5 +1,5 @@
 //! Brand constants shared across the workspace: the project's public URLs,
-//! the `openlogi://` deep-link command vocabulary, the three processes' bundle
+//! the `pulsar://` deep-link command vocabulary, the three processes' bundle
 //! identifiers, and the app bundle's layout — where the helpers live and what
 //! they are called on disk.
 //!
@@ -17,7 +17,7 @@ use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, percent_decode_str, utf8_perc
 
 use crate::device_order::PhysicalDeviceKey;
 
-/// The OpenLogi GitHub repository.
+/// The Pulsar GitHub repository.
 pub const REPO_URL: &str = "about:blank";
 /// The README, used as the in-app "Help" link.
 pub const HELP_URL: &str = "about:blank";
@@ -26,10 +26,10 @@ pub const RELEASES_URL: &str = "about:blank";
 
 /// The application identifier: the Wayland xdg-toplevel `app_id` (and X11
 /// `WM_CLASS`) the GUI advertises, the root of the macOS bundle-id family
-/// (`org.openlogi.agent`, `org.openlogi.openlogi-dev`), and the value the Linux
+/// (`org.pulsar.agent`, `org.pulsar.app-dev`), and the value the Linux
 /// `.desktop` file pins as `StartupWMClass`. Defined once here so the window the
 /// compositor sees, the launcher that groups it, and the frontmost backend that
-/// self-identifies OpenLogi can never disagree. The `.desktop` file carries its
+/// self-identifies Pulsar can never disagree. The `.desktop` file carries its
 /// own literal copy (it can't reference Rust) — keep the two in sync.
 pub const APP_ID: &str = "org.pulsar.app";
 
@@ -47,7 +47,7 @@ pub const OVERLAY_ID: &str = "org.pulsar.overlay";
 /// with the shipped one.
 ///
 /// A launchd label is a *namespace key*, not a TCC identity — deliberately not
-/// [`AGENT_ID`], although the two look related: `org.openlogi.agent` is the
+/// [`AGENT_ID`], although the two look related: `org.pulsar.agent` is the
 /// frozen label of the legacy hand-written `~/Library/LaunchAgents` plist
 /// (see `openlogi-agent/src/autostart/macos.rs`), and reusing a legacy label
 /// would make the migration's "is this job ours or the old file's?" question
@@ -81,7 +81,7 @@ pub const GUI_EXECUTABLE: &str = "openlogi-desktop";
 
 /// The CLI's executable — the command users type, so it never changes. The
 /// Windows installer ships the GUI under the same name in another case
-/// (`OpenLogi.exe`), which the case-insensitive match below covers.
+/// (`Pulsar.exe`), which the case-insensitive match below covers.
 pub const CLI_EXECUTABLE: &str = "openlogi";
 
 /// `name`'s dev-channel counterpart, the way [`dev_id`] is for identifiers:
@@ -212,14 +212,14 @@ pub fn is_dev_id(id: &str) -> bool {
 
 /// Whether `id` — a foreground-application identifier, as
 /// [`ForegroundApp::id`](crate::app::ForegroundApp::id) defines one — names one
-/// of OpenLogi's own three processes.
+/// of Pulsar's own three processes.
 ///
 /// The frontmost-app reader sees the GUI whenever its window is in front, so
-/// without this OpenLogi would offer itself as a target for a per-app profile.
+/// without this Pulsar would offer itself as a target for a per-app profile.
 /// Both identifier shapes are recognised: the bundle-id family above (macOS
 /// bundle ids, and the `WM_CLASS` / `app_id` the GUI advertises on Linux), dev
 /// builds included; and the Windows executable path, matched on its file name
-/// — the installed names from `packaging/windows/OpenLogi.wxs` (which carries
+/// — the installed names from `packaging/windows/Pulsar.wxs` (which carries
 /// its own literal copy, since it can't reference Rust — keep the two in sync)
 /// plus the cargo artifact name a dev build's GUI runs under.
 #[must_use]
@@ -270,7 +270,7 @@ pub fn release_tag_url(version: &str) -> String {
 }
 
 /// A GUI action the agent's tray (or any external caller) requests by opening
-/// an `openlogi://<name>` URL, or `openlogi://<name>/<argument>` for a command
+/// a `pulsar://<name>` URL, or `pulsar://<name>/<argument>` for a command
 /// that names its target. macOS delivers it to the running GUI via an Apple
 /// Event; the GUI parses it back into this enum and dispatches.
 ///
@@ -310,7 +310,7 @@ pub enum DeeplinkCommand {
     PreviewCamera(String),
 }
 
-/// A device an `openlogi://` link may open: a [`PhysicalDeviceKey`] that names
+/// A device a `pulsar://` link may open: a [`PhysicalDeviceKey`] that names
 /// the device itself. A receiver's pairing-slot key is refused, because it
 /// passes to whichever device is paired into that slot next, and a link holding
 /// one could open the replacement.
@@ -342,7 +342,7 @@ const ARGUMENT: &AsciiSet = &NON_ALPHANUMERIC
     .remove(b':');
 
 impl DeeplinkCommand {
-    /// The URL scheme OpenLogi registers with LaunchServices.
+    /// The URL scheme Pulsar registers with LaunchServices.
     pub const SCHEME: &str = "pulsar";
 
     /// The command's wire name, which is its URL's host component, and the
@@ -384,7 +384,7 @@ impl DeeplinkCommand {
         })
     }
 
-    /// Build the `openlogi://…` URL for this command.
+    /// Build the `pulsar://…` URL for this command.
     #[must_use]
     pub fn to_url(&self) -> String {
         match self.wire() {
@@ -397,11 +397,11 @@ impl DeeplinkCommand {
         }
     }
 
-    /// Parse a full `openlogi://…` URL. The command lives in the URL's host
+    /// Parse a full `pulsar://…` URL. The command lives in the URL's host
     /// component and its argument, if it takes one, in the single path segment
     /// after it. A query or fragment is ignored, and so is the path of a
-    /// command that takes no argument (`openlogi://show/`,
-    /// `openlogi://show?x=1`). Returns `None` for a foreign scheme, an unknown
+    /// command that takes no argument (`pulsar://show/`,
+    /// `pulsar://show?x=1`). Returns `None` for a foreign scheme, an unknown
     /// command, or a missing, empty, multi-segment or invalid argument.
     #[must_use]
     pub fn parse_url(url: &str) -> Option<Self> {
@@ -469,28 +469,28 @@ mod tests {
     fn a_targeted_command_carries_its_argument_as_one_escaped_path_segment() {
         assert_eq!(
             device("unit:4f4c4401").to_url(),
-            "openlogi://open-device/unit:4f4c4401"
+            "pulsar://open-device/unit:4f4c4401"
         );
         assert_eq!(
             app(r"c:\apps\my app.exe").to_url(),
-            "openlogi://open-app-profile/c:%5Capps%5Cmy%20app.exe"
+            "pulsar://open-app-profile/c:%5Capps%5Cmy%20app.exe"
         );
-        assert_eq!(DeeplinkCommand::AddDevice.to_url(), "openlogi://add-device");
-        assert_eq!(DeeplinkCommand::OpenFlow.to_url(), "openlogi://open-flow");
+        assert_eq!(DeeplinkCommand::AddDevice.to_url(), "pulsar://add-device");
+        assert_eq!(DeeplinkCommand::OpenFlow.to_url(), "pulsar://open-flow");
     }
 
     #[test]
     fn parse_url_ignores_trailing_path_and_query() {
         assert_eq!(
-            DeeplinkCommand::parse_url("openlogi://show/"),
+            DeeplinkCommand::parse_url("pulsar://show/"),
             Some(DeeplinkCommand::Show)
         );
         assert_eq!(
-            DeeplinkCommand::parse_url("openlogi://open-settings?from=tray"),
+            DeeplinkCommand::parse_url("pulsar://open-settings?from=tray"),
             Some(DeeplinkCommand::OpenSettings)
         );
         assert_eq!(
-            DeeplinkCommand::parse_url("openlogi://open-device/unit:4f4c4401/?from=tray#x"),
+            DeeplinkCommand::parse_url("pulsar://open-device/unit:4f4c4401/?from=tray#x"),
             Some(device("unit:4f4c4401"))
         );
     }
@@ -498,8 +498,8 @@ mod tests {
     #[test]
     fn parse_url_rejects_foreign_scheme_and_unknown_command() {
         assert_eq!(DeeplinkCommand::parse_url("https://example.com/show"), None);
-        assert_eq!(DeeplinkCommand::parse_url("openlogi://bogus"), None);
-        assert_eq!(DeeplinkCommand::parse_url("openlogi://"), None);
+        assert_eq!(DeeplinkCommand::parse_url("pulsar://bogus"), None);
+        assert_eq!(DeeplinkCommand::parse_url("pulsar://"), None);
     }
 
     #[test]
@@ -509,7 +509,7 @@ mod tests {
             .expect("a slot key is a physical key");
         assert_eq!(DeviceLink::new(slot), None);
         assert_eq!(
-            DeeplinkCommand::parse_url("openlogi://open-device/receiver:ol-bolt-uid-0001:slot:1"),
+            DeeplinkCommand::parse_url("pulsar://open-device/receiver:ol-bolt-uid-0001:slot:1"),
             None
         );
     }
@@ -517,21 +517,21 @@ mod tests {
     #[test]
     fn a_targeted_command_without_a_valid_argument_is_rejected() {
         for url in [
-            "openlogi://open-device",
-            "openlogi://open-device/",
+            "pulsar://open-device",
+            "pulsar://open-device/",
             // Not a key that names one physical device.
-            "openlogi://open-device/wpid:b034",
-            "openlogi://open-device/unit:00000000",
+            "pulsar://open-device/wpid:b034",
+            "pulsar://open-device/unit:00000000",
             // An unescaped `/` splits the argument; a guess at either half
             // could open the wrong device or application.
-            "openlogi://open-device/serial:ab/cd",
-            "openlogi://open-app-profile",
-            "openlogi://open-app-profile/?app=com.apple.Safari",
-            "openlogi://open-app-profile//Applications/Zed.app",
+            "pulsar://open-device/serial:ab/cd",
+            "pulsar://open-app-profile",
+            "pulsar://open-app-profile/?app=com.apple.Safari",
+            "pulsar://open-app-profile//Applications/Zed.app",
             // Not UTF-8 once unescaped.
-            "openlogi://open-app-profile/%FF",
-            "openlogi://open-camera",
-            "openlogi://preview-camera/",
+            "pulsar://open-app-profile/%FF",
+            "pulsar://open-camera",
+            "pulsar://preview-camera/",
         ] {
             assert_eq!(DeeplinkCommand::parse_url(url), None, "{url}");
         }
@@ -549,11 +549,11 @@ mod tests {
     fn helper_bundles_are_named_after_their_display_names() {
         assert_eq!(
             Helper::Agent.bundle_dir(),
-            "Contents/Library/LoginItems/OpenLogi Agent.app"
+            "Contents/Library/LoginItems/Pulsar Agent.app"
         );
         assert_eq!(
             Helper::Overlay.dev_bundle_dir(),
-            "Contents/Library/LoginItems/OpenLogi Overlay Dev.app"
+            "Contents/Library/LoginItems/Pulsar Overlay Dev.app"
         );
         // Bundles built before the helpers took their display names are
         // still found, after the current layouts.
@@ -566,21 +566,21 @@ mod tests {
     #[test]
     fn a_helper_bundle_root_is_three_levels_above_its_executable() {
         let packaged = Path::new(
-            "/Applications/OpenLogi.app/Contents/Library/LoginItems/OpenLogi Agent.app/Contents/MacOS/openlogi-agent",
+            "/Applications/Pulsar.app/Contents/Library/LoginItems/Pulsar Agent.app/Contents/MacOS/openlogi-agent",
         );
         assert_eq!(
             helper_bundle_root(packaged),
             Some(Path::new(
-                "/Applications/OpenLogi.app/Contents/Library/LoginItems/OpenLogi Agent.app"
+                "/Applications/Pulsar.app/Contents/Library/LoginItems/Pulsar Agent.app"
             ))
         );
         let dev = Path::new(
-            "/Users/me/OpenLogi/target/dev/OpenLogi.app/Contents/Library/LoginItems/OpenLogi Agent Dev.app/Contents/MacOS/openlogi-agent",
+            "/Users/me/Pulsar/target/dev/Pulsar.app/Contents/Library/LoginItems/Pulsar Agent Dev.app/Contents/MacOS/openlogi-agent",
         );
         assert_eq!(
             helper_bundle_root(dev),
             Some(Path::new(
-                "/Users/me/OpenLogi/target/dev/OpenLogi.app/Contents/Library/LoginItems/OpenLogi Agent Dev.app"
+                "/Users/me/Pulsar/target/dev/Pulsar.app/Contents/Library/LoginItems/Pulsar Agent Dev.app"
             ))
         );
         assert_eq!(
@@ -593,8 +593,8 @@ mod tests {
     fn the_legacy_dotted_suffix_still_reads_as_dev() {
         // A stale `target/dev` bundle from before the rename must not fall
         // through to the production config directory and IPC socket.
-        assert!(is_dev_id("org.openlogi.agent.dev"));
-        assert!(is_dev_id("org.openlogi.openlogi.dev"));
+        assert!(is_dev_id("org.pulsar.agent.dev"));
+        assert!(is_dev_id("org.pulsar.app.dev"));
     }
 
     #[test]
@@ -606,8 +606,8 @@ mod tests {
 
     #[test]
     fn matching_ignores_case_but_not_position() {
-        assert!(is_dev_id("org.openlogi.agent-DEV"));
-        assert!(!is_dev_id("org.openlogi.dev-agent"));
+        assert!(is_dev_id("org.pulsar.agent-DEV"));
+        assert!(!is_dev_id("org.pulsar.dev-agent"));
     }
 
     #[test]
@@ -631,7 +631,7 @@ mod tests {
 
     #[test]
     fn a_foreign_app_that_merely_starts_the_same_way_is_not_ours() {
-        assert!(!is_openlogi_foreground_id("org.openlogi.openlogi.helper"));
+        assert!(!is_openlogi_foreground_id("org.pulsar.app.helper"));
         assert!(!is_openlogi_foreground_id(r"c:\apps\openlogic.exe"));
         assert!(!is_openlogi_foreground_id("com.apple.Safari"));
         assert!(!is_openlogi_foreground_id(""));

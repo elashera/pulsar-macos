@@ -18,22 +18,22 @@ fn receipt(prefix: &Path, token: &str, target: &Path) -> PathBuf {
     fs::write(metadata.join(format!("{token}.json")), "{}").unwrap();
     fs::write(
         caskroom.join(".metadata/INSTALL_RECEIPT.json"),
-        r#"{"source":{"version":"1.0"},"uninstall_artifacts":[{"app":["OpenLogi.app"]}]}"#,
+        r#"{"source":{"version":"1.0"},"uninstall_artifacts":[{"app":["Pulsar.app"]}]}"#,
     )
     .unwrap();
     fs::create_dir_all(caskroom.join("1.0")).unwrap();
-    symlink(target, caskroom.join("1.0/OpenLogi.app")).unwrap();
+    symlink(target, caskroom.join("1.0/Pulsar.app")).unwrap();
     caskroom
 }
 
 #[test]
 fn both_casks_match_custom_appdirs_without_comparing_app_versions() {
     for (token, expected) in [
-        ("openlogi", HomebrewCask::Official),
-        ("openlogi@latest", HomebrewCask::Latest),
+        ("pulsar", HomebrewCask::Official),
+        ("pulsar@latest", HomebrewCask::Latest),
     ] {
         let temp = tempfile::tempdir().unwrap();
-        let app = temp.path().join("My Apps/OpenLogi.app");
+        let app = temp.path().join("My Apps/Pulsar.app");
         let executable = bundle(&app);
         // The receipt remains 1.0 after an in-app update to 2.0.
         fs::write(
@@ -53,11 +53,11 @@ fn both_casks_match_custom_appdirs_without_comparing_app_versions() {
 #[test]
 fn another_copy_or_stale_backlink_does_not_own_this_bundle() {
     let temp = tempfile::tempdir().unwrap();
-    let installed = temp.path().join("Applications/OpenLogi.app");
+    let installed = temp.path().join("Applications/Pulsar.app");
     bundle(&installed);
-    let running = bundle(&temp.path().join("Downloads/OpenLogi.app"));
+    let running = bundle(&temp.path().join("Downloads/Pulsar.app"));
     let prefix = temp.path().join("brew");
-    receipt(&prefix, "openlogi", &installed);
+    receipt(&prefix, "pulsar", &installed);
     assert_eq!(
         detect_in(&running, std::slice::from_ref(&prefix)),
         InstallationSource::MacAppBundle
@@ -72,11 +72,11 @@ fn another_copy_or_stale_backlink_does_not_own_this_bundle() {
 #[test]
 fn requires_receipt_installed_caskfile_and_a_backlink_not_a_staged_directory() {
     let temp = tempfile::tempdir().unwrap();
-    let app = temp.path().join("OpenLogi.app");
+    let app = temp.path().join("Pulsar.app");
     let executable = bundle(&app);
     let prefix = temp.path().join("brew");
-    let caskroom = receipt(&prefix, "openlogi", &app);
-    let backlink = caskroom.join("1.0/OpenLogi.app");
+    let caskroom = receipt(&prefix, "pulsar", &app);
+    let backlink = caskroom.join("1.0/Pulsar.app");
     fs::remove_file(&backlink).unwrap();
     fs::create_dir(&backlink).unwrap();
     assert_eq!(
@@ -86,7 +86,7 @@ fn requires_receipt_installed_caskfile_and_a_backlink_not_a_staged_directory() {
     fs::remove_dir(&backlink).unwrap();
     symlink(&app, &backlink).unwrap();
 
-    let installed = caskroom.join(".metadata/1.0/20260101/Casks/openlogi.json");
+    let installed = caskroom.join(".metadata/1.0/20260101/Casks/pulsar.json");
     fs::remove_file(&installed).unwrap();
     assert_eq!(
         detect_in(&executable, std::slice::from_ref(&prefix)),
@@ -114,11 +114,11 @@ fn requires_receipt_installed_caskfile_and_a_backlink_not_a_staged_directory() {
 #[test]
 fn conflicting_casks_are_unknown_instead_of_picking_the_first() {
     let temp = tempfile::tempdir().unwrap();
-    let app = temp.path().join("OpenLogi.app");
+    let app = temp.path().join("Pulsar.app");
     let executable = bundle(&app);
     let prefix = temp.path().join("brew");
-    receipt(&prefix, "openlogi", &app);
-    receipt(&prefix, "openlogi@latest", &app);
+    receipt(&prefix, "pulsar", &app);
+    receipt(&prefix, "pulsar@latest", &app);
     assert_eq!(
         detect_in(&executable, &[prefix]),
         InstallationSource::Unknown
@@ -128,7 +128,7 @@ fn conflicting_casks_are_unknown_instead_of_picking_the_first() {
 #[test]
 fn a_bare_binary_or_app_named_directory_is_not_a_bundle() {
     let temp = tempfile::tempdir().unwrap();
-    let executable = temp.path().join("OpenLogi.app/openlogi-desktop");
+    let executable = temp.path().join("Pulsar.app/openlogi-desktop");
     fs::create_dir(executable.parent().unwrap()).unwrap();
     fs::write(&executable, "binary").unwrap();
     assert_eq!(detect(&executable), InstallationSource::Unknown);

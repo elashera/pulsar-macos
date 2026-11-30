@@ -1,4 +1,4 @@
-//! Assembling `OpenLogi.app`: the order the pieces go in, and why.
+//! Assembling `Pulsar.app`: the order the pieces go in, and why.
 
 mod embed;
 pub(crate) mod identity;
@@ -56,7 +56,7 @@ impl DistributionTarget {
     }
 }
 
-/// Build `OpenLogi.app` wearing `channel`'s identity, signing it with whatever
+/// Build `Pulsar.app` wearing `channel`'s identity, signing it with whatever
 /// local identity is available (dev) or leaving it unsigned (production).
 pub(crate) fn run(channel: Channel) -> Result<()> {
     build_bundle(
@@ -253,8 +253,8 @@ mod tests {
     fn cross_compiled_bundle_replaces_the_canonical_app() {
         let root = tempfile::tempdir().unwrap();
         let source =
-            release_dir(root.path(), Some("x86_64-apple-darwin")).join("bundle/osx/OpenLogi.app");
-        let destination = root.path().join("target/release/bundle/osx/OpenLogi.app");
+            release_dir(root.path(), Some("x86_64-apple-darwin")).join("bundle/osx/Pulsar.app");
+        let destination = root.path().join("target/release/bundle/osx/Pulsar.app");
         fs_err::create_dir_all(&source).unwrap();
         fs_err::write(source.join("new"), []).unwrap();
         fs_err::create_dir_all(&destination).unwrap();

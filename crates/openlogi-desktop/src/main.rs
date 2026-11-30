@@ -1,4 +1,4 @@
-//! OpenLogi's desktop app: process bootstrap.
+//! Pulsar's desktop app: process bootstrap.
 //!
 //! Only the order the process has to start in lives here — logging, the
 //! single-instance guard, config, the UI locale, then the IPC client to the
@@ -77,7 +77,7 @@ fn main() -> Result<()> {
             Err(openlogi_core::single_instance::InstanceError::AlreadyRunning { path }) => {
                 info!(
                     path = %path.display(),
-                    "another OpenLogi instance is already running — exiting"
+                    "another Pulsar instance is already running — exiting"
                 );
                 return Ok(());
             }
@@ -117,7 +117,7 @@ fn main() -> Result<()> {
     // `gpui_kit::component::IconName`; without it `img()` / `Icon` would fail to load.
     let app = gpui_kit::application().with_assets(app_assets::AppAssets);
 
-    // URL scheme: `open pulsar://open-settings` from the agent's tray or
+    // URL scheme: `pulsar://open-settings` from the agent's tray or
     // external apps. Works for both cold start (macOS launches the app then
     // delivers the URL) and warm reactivation (delivered to the running app).
     let (deeplink_tx, deeplinks) = tokio::sync::mpsc::unbounded_channel::<DeeplinkCommand>();
@@ -126,7 +126,7 @@ fn main() -> Result<()> {
             if let Some(cmd) = DeeplinkCommand::parse_url(url) {
                 let _ = deeplink_tx.send(cmd);
             } else {
-                warn!(url, "unknown openlogi:// command — ignoring");
+                warn!(url, "unknown pulsar:// command — ignoring");
             }
         }
     });

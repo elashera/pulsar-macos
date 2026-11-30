@@ -1,20 +1,20 @@
 > [!WARNING]
-> **OpenLogi is under active development** and not yet stable — features and config may still change. Give the repo a **Star** ⭐ and **Watch** 👀 it to get notified when a new release lands.
+> **Pulsar is under active development** and not yet stable — features and config may still change. Give the repo a **Star** ⭐ and **Watch** 👀 it to get notified when a new release lands.
 
 <p align="center">
-    <img src="https://assets.openlogi.org/brand/openlogi-icon.png" width="138" alt="OpenLogi"/>
+    <img src="https://assets.openlogi.org/brand/openlogi-icon.png" width="138" alt="Pulsar"/>
 </p>
 
-<h1 align="center">OpenLogi</h1>
+<h1 align="center">Pulsar</h1>
 <p align="center"><strong>⚡️ A native, local-first alternative to Logitech Options+, written in Rust 🦀<br/>Unlock the full capabilities of Logitech mice, keyboards, and webcams over HID++ and UVC</strong></p>
 
 <div align="center">
-    <a href="https://github.com/AprilNEA/OpenLogi/releases/latest" target="_blank">
-    <img alt="GitHub release" src="https://img.shields.io/github/v/release/AprilNEA/OpenLogi?style=flat"></a>
-    <a href="https://github.com/AprilNEA/OpenLogi/releases" target="_blank">
-    <img alt="GitHub downloads" src="https://img.shields.io/github/downloads/AprilNEA/OpenLogi/total.svg?style=flat"></a>
-    <a href="https://github.com/AprilNEA/OpenLogi/commits" target="_blank">
-    <img alt="GitHub commit" src="https://img.shields.io/github/commit-activity/m/AprilNEA/OpenLogi?style=flat"></a>
+    <a href="https://github.com/elashera/pulsar-macos/releases/latest" target="_blank">
+    <img alt="GitHub release" src="https://img.shields.io/github/v/release/elashera/pulsar-macos?style=flat"></a>
+    <a href="https://github.com/elashera/pulsar-macos/releases" target="_blank">
+    <img alt="GitHub downloads" src="https://img.shields.io/github/downloads/elashera/pulsar-macos/total.svg?style=flat"></a>
+    <a href="https://github.com/elashera/pulsar-macos/commits" target="_blank">
+    <img alt="GitHub commit" src="https://img.shields.io/github/commit-activity/m/elashera/pulsar-macos?style=flat"></a>
     <a href="#license">
     <img alt="License" src="https://img.shields.io/badge/license-MIT%2FApache--2.0-blue?style=flat"></a>
     <img alt="Hits" src="https://hits.aprilnea.com/hits?url=https://github.com/aprilnea/openlogi">
@@ -57,11 +57,11 @@
     <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://api.producthunt.com/widgets/embed-image/v1/top-post-badge.svg?post_id=openlogi&amp;theme=dark&amp;period=daily">
         <source media="(prefers-color-scheme: light)" srcset="https://api.producthunt.com/widgets/embed-image/v1/top-post-badge.svg?post_id=openlogi&amp;theme=light&amp;period=daily">
-        <img alt="OpenLogi - A local-first alternative to Logitech Options+ | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/top-post-badge.svg?post_id=openlogi&amp;theme=light&amp;period=daily">
+        <img alt="Pulsar - A local-first alternative to Logitech Options+ | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/top-post-badge.svg?post_id=openlogi&amp;theme=light&amp;period=daily">
     </picture></a>
 </p>
 
-> **Fed up with Options+? Try OpenLogi.**
+> **Fed up with Options+? Try Pulsar.**
 
 Runs on macOS, Linux, and Windows.
 
@@ -69,10 +69,10 @@ Runs on macOS, Linux, and Windows.
 
 ## Beyond Options+
 
-Things OpenLogi does that Options+ won't:
+Things Pulsar does that Options+ won't:
 
 - **Stay light.** Native Rust + GPUI.
-- **Run on Linux.** Linux is a first-class platform in OpenLogi.
+- **Run on Linux.** Linux is a first-class platform in Pulsar.
 - **Gestures on supported buttons.** Assign gesture actions to supported controls — or turn gestures off entirely.
 - **Plain-text config.** Everything is one TOML file you can sync between machines however you like.
 - **Script it.** A real CLI alongside the GUI: a JSON [automation API](docs/USAGE.md#automation-api) for DPI, SmartShift, Fn-lock, and report rate, plus hardware diagnostics.
@@ -80,7 +80,7 @@ Things OpenLogi does that Options+ won't:
 ## Features
 
 <p align="center">
-    <img src="https://assets.openlogi.org/screenshots/macos/light/devices-grid.png" width="860" alt="OpenLogi device list with six Logitech devices: mice, a keyboard, and a Litra light">
+    <img src="https://assets.openlogi.org/screenshots/macos/light/devices-grid.png" width="860" alt="Pulsar device list with six Logitech devices: mice, a keyboard, and a Litra light">
 </p>
 
 ### Devices
@@ -149,7 +149,7 @@ Per-application profiles switch with the focused app. An `[apps]` alias lets one
 
 - Any Logitech UVC webcam (Brio, StreamCam, the C920 series, …), plug and play
 - Live preview that holds the camera only while you watch; leave it and the LED goes off
-- Pick the preview's resolution and frame rate from the modes your camera reports (this shapes OpenLogi's own preview, not what other apps get)
+- Pick the preview's resolution and frame rate from the modes your camera reports (this shapes Pulsar's own preview, not what other apps get)
 - On macOS and Windows, a camera on a slower USB link than it supports (a USB 2 port, hub, or cable) is flagged, since it lists fewer resolutions and frame rates than it can deliver on USB 3
 - Zoom, pan, tilt, focus, exposure, white balance, and every other UVC control, written to the hardware so Meet, Zoom, and OBS see the change
 - Built-in Default / Streaming / Video call profiles plus your own snapshots, kept per camera
@@ -198,7 +198,7 @@ Or with Homebrew:
 brew install --cask openlogi
 ```
 
-Open OpenLogi and grant **Accessibility** and **Input Monitoring** when macOS asks. OpenLogi then updates itself through Sparkle.
+Open Pulsar and grant **Accessibility** and **Input Monitoring** when macOS asks. Pulsar then updates itself through Sparkle.
 
 ### Linux
 
@@ -249,8 +249,8 @@ See [DEVELOPMENT.md](docs/DEVELOPMENT.md), including [macOS input-hook safety](d
 
 ### Contributors
 
-<a href="https://github.com/AprilNEA/OpenLogi/graphs/contributors">
-    <img src="https://contrib.rocks/image?repo=AprilNEA/OpenLogi" alt="Contributors">
+<a href="https://github.com/elashera/pulsar-macos/graphs/contributors">
+    <img src="https://contrib.rocks/image?repo=elashera/pulsar-macos" alt="Contributors">
 </a>
 
 Logo and app icon by [@kubai087](https://github.com/kubai087).

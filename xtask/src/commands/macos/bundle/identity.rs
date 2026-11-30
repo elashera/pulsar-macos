@@ -56,7 +56,7 @@ impl From<Channel> for openlogi_core::paths::Profile {
 /// newly added component without anyone remembering to extend a list.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Display, VariantArray)]
 pub(crate) enum Component {
-    /// `OpenLogi.app` itself.
+    /// `Pulsar.app` itself.
     #[strum(serialize = "app")]
     App,
     /// The always-on agent: the process that owns the hook and holds the
@@ -195,7 +195,7 @@ pub(crate) fn verify(app: &Path, channel: Channel, components: &[Component]) -> 
 }
 
 /// Fail unless every component ships the shared app icon *and* declares it, so
-/// no surface that lists OpenLogi's processes — System Settings' privacy panes,
+/// no surface that lists Pulsar's processes — System Settings' privacy panes,
 /// Login Items — shows a blank icon for one of them.
 ///
 /// What the app carries beyond that `.icns` — the asset catalog, the alternates

@@ -28,8 +28,8 @@ fn detect_in(executable: &Path, prefixes: &[PathBuf]) -> InstallationSource {
     let mut found = None;
     for prefix in prefixes.iter().filter(|prefix| prefix.is_absolute()) {
         for (token, cask) in [
-            ("openlogi", HomebrewCask::Official),
-            ("openlogi@latest", HomebrewCask::Latest),
+            ("pulsar", HomebrewCask::Official),
+            ("pulsar@latest", HomebrewCask::Latest),
         ] {
             if owns_bundle(&prefix.join("Caskroom").join(token), token, bundle) {
                 if found.is_some_and(|previous| previous != cask) {
@@ -95,7 +95,7 @@ fn owns_bundle(caskroom: &Path, token: &str, bundle: &Path) -> bool {
     // Homebrew moves the app to appdir and leaves this symlink pointing back.
     // That establishes ownership even for --appdir, and unlike the receipt
     // version it stays valid after a cask's permitted in-app update.
-    let backlink = caskroom.join(version).join("OpenLogi.app");
+    let backlink = caskroom.join(version).join("Pulsar.app");
     installed && backlink.is_symlink() && same_path(&backlink, bundle)
 }
 
