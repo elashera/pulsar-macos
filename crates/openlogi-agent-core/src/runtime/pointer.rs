@@ -187,6 +187,7 @@ fn needs_focus(action: &Action) -> bool {
     match action.effect() {
         Effect::Shortcut(_)
         | Effect::Key(_)
+        | Effect::TapModifier(_)
         | Effect::HeldKey(_)
         | Effect::Text(_)
         | Effect::Script(_)

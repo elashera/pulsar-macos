@@ -14,7 +14,8 @@ use gpui_kit::component::{
     input::InputState, scroll::ScrollableElement as _, v_flex,
 };
 use openlogi_core::binding::{
-    Action, ButtonId, GamingLayout, GestureDirection, default_binding, default_binding_on,
+    Action, BareModifiers, ButtonId, GamingLayout, GestureDirection, default_binding,
+    default_binding_on,
 };
 
 use super::editor_mode::Selection;
@@ -106,11 +107,17 @@ pub(super) enum ShortcutMode {
 }
 
 impl ShortcutMode {
-    fn action(self, combo: openlogi_core::binding::KeyCombo) -> Action {
-        match self {
+    pub(super) fn action(self, text: &str) -> Option<Action> {
+        if let Ok(mods) = text.parse::<BareModifiers>() {
+            return Some(match self {
+                Self::Tap => Action::TapModifier(mods),
+                Self::Hold => Action::HoldModifier(mods),
+            });
+        }
+        text.parse().ok().map(|combo| match self {
             Self::Tap => Action::CustomShortcut(combo),
             Self::Hold => Action::HoldShortcut(combo),
-        }
+        })
     }
 }
 
@@ -236,6 +243,11 @@ fn button_inspector(
             Some(button_status(button, &action, data, overridden)),
             pal,
         ))
+        .child(super::keyboard_picker::picker_button(
+            Some(&action),
+            true,
+            &on_pick,
+        ))
         .child(current_action_card(&action, picker, pal))
         .children(wheel_hold_section(
             button,
@@ -293,7 +305,7 @@ fn button_inspector(
         )
         .when(picker.open, |panel| {
             panel.child(action_library(
-                "inspector-action",
+                PickerTarget::Button,
                 Some(&action),
                 picker,
                 ActionOffer {
@@ -413,6 +425,7 @@ fn inherited_gesture_inspector(
             Some(tr!("profiles.inherited_from_default")),
             pal,
         ))
+        .child(super::keyboard_picker::picker_button(None, true, &on_pick))
         .child(gesture_summary_card(picker, pal))
         .child(div().text_caption().text_color(pal.text_muted).child(tr!(
             "actions.app_profile_action_replaces_gestures",
@@ -433,7 +446,7 @@ fn inherited_gesture_inspector(
         )
         .when(picker.open, |panel| {
             panel.child(action_library(
-                "inspector-gesture-override",
+                PickerTarget::GestureOverride,
                 None,
                 picker,
                 // The pick replaces the gestures with a button binding,
@@ -488,6 +501,11 @@ fn gesture_inspector(
             picker.view,
             pal,
         ))
+        .child(super::keyboard_picker::picker_button(
+            Some(&current),
+            false,
+            &on_pick,
+        ))
         .child(current_action_card(&current, picker, pal))
         .when(offer_wheel_hold, |panel| {
             panel.child(wheel_hold_row(button, false, picker.view, pal))
@@ -510,7 +528,7 @@ fn gesture_inspector(
         )
         .when(picker.open, |panel| {
             panel.child(action_library(
-                "inspector-gesture-action",
+                PickerTarget::GestureDirection,
                 Some(&current),
                 picker,
                 ActionOffer {
@@ -827,8 +845,29 @@ fn selection_card(
         })
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum PickerTarget {
+    Button,
+    GestureOverride,
+    GestureDirection,
+}
+
+impl PickerTarget {
+    fn id_prefix(self) -> &'static str {
+        match self {
+            Self::Button => "inspector-action",
+            Self::GestureOverride => "inspector-gesture-override",
+            Self::GestureDirection => "inspector-gesture-action",
+        }
+    }
+
+    fn holds(self) -> bool {
+        self != Self::GestureDirection
+    }
+}
+
 fn action_library(
-    id_prefix: &'static str,
+    target: PickerTarget,
     current: Option<&Action>,
     picker: ActionPickerContext<'_>,
     offer: ActionOffer<'_>,
@@ -836,12 +875,13 @@ fn action_library(
     pal: Palette,
     cx: &Context<MouseModelView>,
 ) -> impl IntoElement {
+    let id_prefix = target.id_prefix();
     let query = picker.search.read(cx).value();
     let rows = action_rows_with(id_prefix, current, &query, offer, on_pick, pal);
     v_flex()
         .gap_2()
         .pt_1()
-        .child(custom_shortcut_editor(id_prefix, &picker, on_pick, pal))
+        .child(custom_shortcut_editor(target, &picker, on_pick, pal))
         .child(application_editor(
             id_prefix,
             picker.application_input,
@@ -897,11 +937,12 @@ fn action_library(
 /// action is reachable from the plain per-button picker, not just the ring.
 /// Record fills the field from the next key press; Add commits the field.
 fn custom_shortcut_editor(
-    id_prefix: &'static str,
+    target: PickerTarget,
     picker: &ActionPickerContext<'_>,
     on_pick: &PickFn,
     pal: Palette,
 ) -> impl IntoElement {
+    let id_prefix = target.id_prefix();
     let input = picker.shortcut_input;
     let mode = picker.shortcut_mode;
     let recording = picker.shortcut_recording;
@@ -916,18 +957,9 @@ fn custom_shortcut_editor(
         .child(
             h_flex()
                 .gap_2()
-                .child(shortcut_mode_button(
-                    id_prefix,
-                    picker,
-                    ShortcutMode::Tap,
-                    pal,
-                ))
-                .child(shortcut_mode_button(
-                    id_prefix,
-                    picker,
-                    ShortcutMode::Hold,
-                    pal,
-                )),
+                .children([ShortcutMode::Tap, ShortcutMode::Hold].map(|option| {
+                    shortcut_mode_button(id_prefix, picker, option, target.holds(), pal)
+                })),
         )
         .child(
             h_flex()
@@ -964,9 +996,10 @@ fn custom_shortcut_editor(
                         .label(tr!("common.add"))
                         .on_click(move |_, window, cx| {
                             let shortcut = submit_input.read(cx).value().to_string();
-                            match shortcut.parse::<openlogi_core::binding::KeyCombo>() {
-                                Ok(combo) => (on_pick)(mode.action(combo), window, cx),
-                                Err(_) => view.update(cx, |view, cx| {
+                            let action = mode.action(&shortcut);
+                            match action {
+                                Some(action) => (on_pick)(action, window, cx),
+                                None => view.update(cx, |view, cx| {
                                     view.edit_picker_drafts(|drafts| {
                                         drafts.invalid.shortcut = Some(ShortcutError::Unrecognized);
                                     });
@@ -1007,6 +1040,7 @@ fn shortcut_mode_button(
     id_prefix: &'static str,
     picker: &ActionPickerContext<'_>,
     option: ShortcutMode,
+    holds: bool,
     pal: Palette,
 ) -> impl IntoElement {
     let (id, label) = match option {
@@ -1017,6 +1051,7 @@ fn shortcut_mode_button(
     let view = picker.view.clone();
     control_button(format!("{id_prefix}-shortcut-{id}"))
         .debug_selector(move || format!("{id_prefix}-shortcut-{id}"))
+        .disabled(!holds && option == ShortcutMode::Hold)
         .selected(selected)
         .when(selected, |button| {
             button.selected_border(true, pal).selected_fill(true)
@@ -1047,6 +1082,13 @@ fn gesture_action(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_binding_with_a_release_offers_hold() {
+        assert!(PickerTarget::Button.holds());
+        assert!(PickerTarget::GestureOverride.holds());
+        assert!(!PickerTarget::GestureDirection.holds());
+    }
 
     #[test]
     fn default_profile_offers_gestures_for_every_supported_button() {

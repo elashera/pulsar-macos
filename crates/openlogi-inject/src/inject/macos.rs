@@ -107,6 +107,7 @@ const NX_KEYTYPE_PREVIOUS: i32 = 18;
 /// to the appropriate event helper.
 pub(super) fn execute(action: &Action) {
     match action.effect() {
+        Effect::TapModifier(mods) => drop(super::press_hold_modifier(mods)),
         // Suppressed input: captured but deliberately produces no event.
         Effect::None => {}
         // Remapping a *different* button to a click lands here (e.g. Back →

@@ -1,7 +1,7 @@
 //! Records a custom shortcut from the next key the user presses.
 
 use gpui::{Context, FocusHandle, Keystroke, Modifiers, Subscription, Window};
-use openlogi_core::binding::KeyCombo;
+use openlogi_core::binding::{BareModifiers, KeyCombo};
 
 #[cfg(test)]
 mod tests;
@@ -11,6 +11,8 @@ mod tests;
 pub(crate) enum Recording {
     /// A chord a custom shortcut can send.
     Chord(KeyCombo),
+    /// A modifier pressed and released on its own.
+    Modifier(BareModifiers),
     /// The recording stopped without a chord: Escape without modifiers, or
     /// focus left the recording area.
     Cancelled,
@@ -53,22 +55,32 @@ fn is_symbol(key: &str) -> bool {
 }
 
 impl From<&Keystroke> for Recording {
-    /// Lone modifier presses never get here: GPUI reports them as modifier
-    /// changes, not as key presses.
+    /// GPUI dispatches a lone modifier as a keystroke on release.
     fn from(keystroke: &Keystroke) -> Self {
         let modifiers = keystroke.modifiers;
         if keystroke.key == "escape" && !modifiers.modified() {
             return Self::Cancelled;
         }
+        let platform_key = if cfg!(target_os = "macos") {
+            "Cmd"
+        } else {
+            "Super"
+        };
+        if !modifiers.modified() {
+            let key = if keystroke.key == "platform" {
+                platform_key
+            } else {
+                &keystroke.key
+            };
+            if let Ok(modifier) = key.parse::<BareModifiers>() {
+                return Self::Modifier(modifier);
+            }
+        }
         let mut tokens = Vec::with_capacity(5);
         if modifiers.platform {
             // GPUI's platform modifier is Command on macOS and the logo key
             // elsewhere, which a chord writes as `Super`.
-            tokens.push(if cfg!(target_os = "macos") {
-                "Cmd"
-            } else {
-                "Super"
-            });
+            tokens.push(platform_key);
         }
         if modifiers.control {
             tokens.push("Ctrl");

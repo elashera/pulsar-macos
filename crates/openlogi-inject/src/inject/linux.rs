@@ -40,6 +40,7 @@ static SCROLL_OUTPUT: LazyLock<Mutex<ScrollOutput>> =
 /// resulting events via a shared `uinput` virtual device.
 pub(super) fn execute(action: &Action) {
     match action.effect() {
+        Effect::TapModifier(mods) => drop(super::press_hold_modifier(mods)),
         Effect::None => {}
         // Extra mouse buttons: BTN_SIDE/BTN_EXTRA are the evdev side
         // buttons ("back"/"forward") browsers handle natively.

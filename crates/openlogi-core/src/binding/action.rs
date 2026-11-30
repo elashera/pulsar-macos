@@ -264,6 +264,8 @@ pub enum Action {
     EasySwitchChannel2,
     /// Move the device to its third Easy-Switch channel.
     EasySwitchChannel3,
+    /// Press and immediately release a bare modifier set.
+    TapModifier(BareModifiers),
 }
 
 /// Which of a held chord's keys stay down for the lifetime of the press.
@@ -422,6 +424,7 @@ macro_rules! derive_action_core {
                         }
                         None => format!("Tap {}", combo.rendered_key()),
                     },
+                    Action::TapModifier(mods) => mods.rendered_label(),
                     Action::HoldModifier(mods) => format!("Hold {}", mods.rendered_label()),
                 }
             }
@@ -444,6 +447,7 @@ macro_rules! derive_action_core {
                     | Action::OpenApplication(_)
                     | Action::HoldShortcut(_)
                     | Action::TapKeyHoldingModifiers(_)
+                    | Action::TapModifier(_)
                     | Action::HoldModifier(_) => None,
                 }
             }
@@ -475,6 +479,7 @@ macro_rules! derive_action_core {
                     | Action::Workflow(_)
                     | Action::HoldShortcut(_)
                     | Action::TapKeyHoldingModifiers(_)
+                    | Action::TapModifier(_)
                     | Action::HoldModifier(_) => Category::Editing,
                     Action::SetDpiPreset(_) => Category::Dpi,
                     Action::OpenApplication(_) => Category::System,

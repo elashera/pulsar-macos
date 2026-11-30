@@ -1,7 +1,17 @@
 //! Display helpers for the shared action vocabulary.
 
 use gpui::SharedString;
-use openlogi_core::binding::Action;
+use openlogi_core::binding::{Action, BareModifiers};
+
+/// Spell the Option key as it appears on a Mac keyboard.
+pub(crate) fn modifier_label(modifiers: BareModifiers) -> String {
+    let label = modifiers.rendered_label();
+    if cfg!(target_os = "macos") {
+        label.replace("Alt", "Option")
+    } else {
+        label
+    }
+}
 
 /// Localized label for an action, including its dynamic payload.
 #[expect(
@@ -28,7 +38,8 @@ pub(crate) fn localized_action_label(action: &Action) -> SharedString {
             ),
             None => tr!("actions.tap_key", key => combo.rendered_key()),
         },
-        Action::HoldModifier(mods) => tr!("actions.hold_shortcut", chord => mods.rendered_label()),
+        Action::TapModifier(mods) => tr!("actions.tap_key", key => modifier_label(*mods)),
+        Action::HoldModifier(mods) => tr!("actions.hold_shortcut", chord => modifier_label(*mods)),
         Action::TypeText(text) => tr!("actions.type_text_action", text => text.clone()),
         Action::RunAppleScript(_) => tr!("actions.run_applescript_heading"),
         Action::RunShellCommand(_) => tr!("actions.run_shell_command_heading"),

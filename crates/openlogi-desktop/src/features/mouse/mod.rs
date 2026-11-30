@@ -5,6 +5,7 @@ mod force_sensing;
 pub mod geometry;
 mod hotspots;
 mod inspector;
+mod keyboard_picker;
 pub mod leader_lines;
 pub(crate) mod thumbwheel;
 pub mod view;

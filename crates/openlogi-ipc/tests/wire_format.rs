@@ -119,7 +119,7 @@ fn representative_smartshift_status() -> SmartShiftStatus {
 /// unreleased version and leave this pin alone (`crates/openlogi-ipc/AGENTS.md`).
 #[test]
 fn protocol_version_is_pinned() {
-    assert_eq!(PROTOCOL_VERSION, 46);
+    assert_eq!(PROTOCOL_VERSION, 47);
 }
 
 #[test]
@@ -508,6 +508,7 @@ fn hold_modifier_bits() {
     use openlogi_core::binding::Action;
     let ctrl_shift = "Ctrl+Shift".parse().expect("valid modifier set");
     assert_wire(&Action::HoldModifier(ctrl_shift), "3d06");
+    assert_wire(&Action::TapModifier(ctrl_shift), "4106");
 }
 
 /// The Easy-Switch channel actions are unit variants appended after

@@ -48,6 +48,8 @@ pub enum Effect<'a> {
     /// degrade to the same balanced chord tap here, so the split lives in
     /// [`Action::held_chord`] rather than in this IR.
     HeldKey(&'a KeyCombo),
+    /// A balanced tap of a bare modifier set.
+    TapModifier(super::BareModifiers),
     /// Synthesise one scroll tick. `dx`/`dy` are unit direction (-1/0/1);
     /// each backend applies its own tick magnitude.
     Scroll {
@@ -296,6 +298,7 @@ impl Action {
             Action::HorizontalScrollRight => Effect::Scroll { dx: 1, dy: 0 },
 
             Action::CustomShortcut(combo) => Effect::Key(combo),
+            Action::TapModifier(mods) => Effect::TapModifier(*mods),
             Action::HoldShortcut(combo) | Action::TapKeyHoldingModifiers(combo) => {
                 Effect::HeldKey(combo)
             }

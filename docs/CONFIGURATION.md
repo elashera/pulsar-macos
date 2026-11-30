@@ -617,9 +617,11 @@ another button is already holding the same key through `HoldShortcut`, the tap
 is skipped and only the modifiers go down, so that button keeps its key held.
 
 `HoldModifier` holds one or more bare modifiers with no ordinary key, under
-those same lifetime and release rules. The shortcut actions all require a key
-and reject a bare modifier string, so this is the shape that binds a button to
-Ctrl, Shift, Alt, Cmd, or Super alone. The held modifier composes with input
+those same lifetime and release rules. In **Buttons**, select a marker and click **Choose a key…**,
+select a key on the Mac keyboard, choose **Tap** or **Hold**, and **Save**.
+A single modifier can use either mode. `TapModifier` sends its down and up
+edges immediately. For a chord, the current-action editor also accepts typed or
+recorded shortcuts. The held modifier composes with input
 from other devices: hold it on the mouse, type on the keyboard, and the
 keystroke arrives modified. Combine modifiers with `+`, as in `HoldModifier =
 "Ctrl+Shift"`, using the chord modifier names above.

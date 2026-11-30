@@ -213,6 +213,7 @@ fn posts_virtual_key_alone(vk: u16) -> bool {
 /// Windows virtual-key codes (Cmd → Ctrl).
 pub(super) fn execute(action: &Action) {
     match action.effect() {
+        Effect::TapModifier(mods) => drop(super::press_hold_modifier(mods)),
         Effect::None => {}
         Effect::Click(button) => post_click(button),
         Effect::Shortcut(shortcut) => press_shortcut(shortcut),

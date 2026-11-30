@@ -398,6 +398,40 @@ fn record_fills_the_custom_shortcut_from_the_next_key_press(cx: &mut TestAppCont
     cx.run_until_parked();
 }
 
+#[gpui::test]
+fn record_option_alone_and_replace_it_with_a_letter(cx: &mut TestAppContext) {
+    let _locale = LOCALE_LOCK.lock().unwrap();
+    cx.update(gpui_kit::init);
+    install_app_state(cx);
+    let (view, cx) = cx.add_window_view(MouseModelView::new);
+    cx.simulate_resize(size(px(1200.), px(1000.)));
+    cx.update(|window, _| window.activate_window());
+    cx.run_until_parked();
+    cx.update(|window, cx| window.draw(cx).clear(cx));
+    click_picker_control(cx, "label-card-Button(Forward)");
+    click_picker_control(cx, "inspector-current-action");
+    click_picker_control(cx, "inspector-action-custom-shortcut-record");
+    cx.simulate_modifiers_change(Modifiers {
+        alt: true,
+        ..Modifiers::default()
+    });
+    cx.simulate_modifiers_change(Modifiers::default());
+    cx.update(|window, cx| window.draw(cx).clear(cx));
+    assert_forward_binding(cx, &default_binding(ButtonId::Forward));
+    click_picker_control(cx, "inspector-action-shortcut-hold");
+    click_picker_control(cx, "inspector-action-custom-shortcut-add");
+    assert_forward_binding(cx, &Action::HoldModifier("Option".parse().unwrap()));
+
+    click_picker_control(cx, "inspector-current-action");
+    click_picker_control(cx, "inspector-action-custom-shortcut-input");
+    cx.simulate_input("K");
+    click_picker_control(cx, "inspector-action-custom-shortcut-add");
+    assert_forward_binding(cx, &Action::CustomShortcut("K".parse().unwrap()));
+    drop(view);
+    cx.update(|window, _| window.remove_window());
+    cx.run_until_parked();
+}
+
 actions!(mouse_view_test, [CloseProbe]);
 
 /// Two mice, with the mouse view recording Forward's custom shortcut, and
@@ -1248,4 +1282,53 @@ fn the_model_and_full_values_fit_the_canvas_area_below_the_chrome(cx: &mut TestA
     drop(view);
     cx.update(|window, _| window.remove_window());
     cx.run_until_parked();
+}
+
+#[gpui::test]
+fn keyboard_diagram_stages_tap_or_hold_until_save(cx: &mut TestAppContext) {
+    let _locale = LOCALE_LOCK.lock().unwrap();
+    cx.update(gpui_kit::init);
+    install_app_state(cx);
+    let (_, cx) = cx.add_window_view(|window, cx| {
+        let view = cx.new(|cx| MouseModelView::new(window, cx));
+        gpui_kit::component::Root::new(view, window, cx)
+    });
+    cx.simulate_resize(size(px(1200.), px(1000.)));
+    cx.update(|window, cx| {
+        window.activate_window();
+        window.draw(cx).clear(cx);
+    });
+    click_picker_control(cx, "label-card-Button(Forward)");
+    for (key, mode, button, action) in [
+        (
+            "keyboard-key-Option-2",
+            "keyboard-Hold",
+            "dialog-cancel",
+            default_binding(ButtonId::Forward),
+        ),
+        (
+            "keyboard-key-Option-2",
+            "keyboard-Hold",
+            "dialog-save",
+            Action::HoldModifier("Option".parse().unwrap()),
+        ),
+        (
+            "keyboard-key-Option-2",
+            "keyboard-Tap",
+            "dialog-save",
+            Action::TapModifier("Option".parse().unwrap()),
+        ),
+        (
+            "keyboard-key-K-8",
+            "keyboard-Tap",
+            "dialog-save",
+            Action::CustomShortcut("K".parse().unwrap()),
+        ),
+    ] {
+        click_picker_control(cx, "assign-key");
+        click_picker_control(cx, key);
+        click_picker_control(cx, mode);
+        click_picker_control(cx, button);
+        assert_forward_binding(cx, &action);
+    }
 }

@@ -475,20 +475,24 @@ impl RecordsShortcut for MouseModelView {
     ) {
         self.mode = mem::take(&mut self.mode).stop_recording();
         if let Some(drafts) = self.mode.drafts_mut() {
-            match recording {
-                Recording::Chord(combo) => {
-                    self.custom_shortcut_input.update(cx, |input, cx| {
-                        input.set_value(combo.rendered_label(), window, cx);
-                    });
-                    drafts.invalid.shortcut = None;
-                }
-                Recording::Cancelled => {}
+            let label = match recording {
+                Recording::Chord(combo) => Some(combo.rendered_label()),
+                Recording::Modifier(modifier) => Some(crate::ui::action::modifier_label(modifier)),
+                Recording::Cancelled => None,
                 Recording::Unsupported => {
                     drafts.invalid.shortcut = Some(ShortcutError::Unrecognized);
+                    None
                 }
                 Recording::ShiftedSymbol => {
                     drafts.invalid.shortcut = Some(ShortcutError::ShiftedSymbol);
+                    None
                 }
+            };
+            if let Some(label) = label {
+                self.custom_shortcut_input.update(cx, |input, cx| {
+                    input.set_value(label, window, cx);
+                });
+                drafts.invalid.shortcut = None;
             }
         }
         cx.notify();
