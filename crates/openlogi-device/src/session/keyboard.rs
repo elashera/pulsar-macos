@@ -147,7 +147,7 @@ pub async fn run_keyboard_capture_session(
 ) -> Result<CaptureSessionOutcome, CaptureSessionFailure> {
     let shared = host.channel_for(&route)?;
     let armed = arm_keyboard(&shared, wanted, host.registry).await?;
-    Ok(run_capture(shared, armed, host).await)
+    Ok(run_capture(shared, armed, host, None).await)
 }
 
 /// Divert the wanted controls of the keyboard behind `shared`.

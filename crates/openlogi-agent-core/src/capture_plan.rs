@@ -45,6 +45,30 @@ pub struct CaptureTarget {
     pub rearm_generation: u64,
 }
 
+/// A single identification attempt. Each published plan shares the same latch,
+/// including after a foreground-app change. Equality tracks the session, not its result.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct ButtonProbe {
+    pressed: Arc<std::sync::OnceLock<ButtonId>>,
+    pub(crate) readiness: openlogi_hid::session::gesture::CaptureReadiness,
+}
+
+impl PartialEq for ButtonProbe {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.pressed, &other.pressed)
+    }
+}
+impl Eq for ButtonProbe {}
+
+impl ButtonProbe {
+    pub(crate) fn observe(&self, button: ButtonId) {
+        let _ = self.pressed.set(button);
+    }
+    pub(crate) fn pressed(&self) -> Option<ButtonId> {
+        self.pressed.get().copied()
+    }
+}
+
 /// Action resolution and stateful dispatch configuration for captured input.
 ///
 /// This may be hot-replaced while [`CaptureTarget`] stays armed. The manager
@@ -52,6 +76,7 @@ pub struct CaptureTarget {
 /// replacement.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DispatchPlan {
+    pub(crate) button_probe: Option<ButtonProbe>,
     /// Current config namespace for actions from this physical device. Unlike
     /// [`CaptureTarget::physical_key`], this may change when settings are
     /// adopted and therefore hot-refreshes without touching firmware.
@@ -99,6 +124,21 @@ pub struct DeviceCapturePlan {
 }
 
 impl DeviceCapturePlan {
+    /// Temporarily ask the device to report programmable buttons, including
+    /// ones normally left native. Arming checks the physical control table.
+    pub(crate) fn identify_buttons(&mut self, probe: ButtonProbe) {
+        let spec = &mut self.target.spec;
+        spec.readiness = Some(probe.readiness.clone());
+        spec.divert_buttons = DIVERTABLE_STANDARD_BUTTONS
+            .into_iter()
+            .chain(GESTURE_SOURCE_BUTTONS)
+            .collect();
+        spec.divert_gesture_sources.clear();
+        spec.divert_gesture_buttons.clear();
+        spec.divert_wheel_buttons.clear();
+        self.dispatch.button_probe = Some(probe);
+    }
+
     #[must_use]
     pub fn with_onboard(mut self, config: &Config, layout: Option<&GamingLayout>) -> Self {
         let key = &self.dispatch.config_key;
@@ -414,6 +454,7 @@ pub fn plan_for_device(
             physical_key,
             route,
             spec: CaptureSpec {
+                readiness: None,
                 capture_thumbwheel: thumbwheel_sensitivity != ThumbwheelSensitivity::DEFAULT
                     || thumbwheel_bindings_nondefault,
                 divert_gesture_sources: GESTURE_SOURCE_BUTTONS
@@ -432,6 +473,7 @@ pub fn plan_for_device(
             rearm_generation,
         },
         dispatch: DispatchPlan {
+            button_probe: None,
             config_key: config_key.to_owned(),
             bindings,
             gesture_bindings,

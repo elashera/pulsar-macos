@@ -214,6 +214,7 @@ pub(super) async fn run_capture<A: ArmedCapture>(
     shared: SharedChannel,
     mut armed: A,
     host: CaptureHost<'_>,
+    readiness: Option<&super::gesture::CaptureReadiness>,
 ) -> CaptureSessionOutcome {
     let CaptureHost {
         sink,
@@ -271,6 +272,9 @@ pub(super) async fn run_capture<A: ArmedCapture>(
                 WirelessDeviceStatusFeature::new(Arc::clone(&chan), device_index, info.index)
             });
             armed.log_active(device_index, wireless.is_some());
+            if let Some(ready) = readiness {
+                ready.set(true);
+            }
             monitor(
                 CaptureMonitor {
                     armed: &mut armed,
@@ -306,6 +310,9 @@ pub(super) async fn run_capture<A: ArmedCapture>(
         }
     };
 
+    if let Some(ready) = readiness {
+        ready.set(false);
+    }
     // The slot is one last-writer-wins cell shared by every session, so a
     // sibling may have published its own channel after ours. Clear it only
     // while it still holds *this* session's channel — evicting the sibling's

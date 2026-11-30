@@ -1083,6 +1083,27 @@ impl Request for UnpairDevice {
     }
 }
 
+/// One command in the button editor's temporary identification session.
+pub struct IdentifyMouseButton {
+    pub token: u64,
+    pub command: openlogi_ipc::IdentifyButton,
+    pub reply: oneshot::Sender<openlogi_ipc::Identification>,
+}
+
+impl Request for IdentifyMouseButton {
+    type Answer = openlogi_ipc::Identification;
+    async fn call(&self, client: &AgentClient) -> Result<Self::Answer, RpcError> {
+        client
+            .identify_button(context::current(), self.token, self.command.clone())
+            .await
+    }
+    fn deliver(self, outcome: Result<Self::Answer, Unavailable>, _: &UpdateSender) {
+        let _ = self
+            .reply
+            .send(outcome.unwrap_or(openlogi_ipc::Identification::Ended));
+    }
+}
+
 /// Drain the agent's live event-monitor buffer for the debug Diagnostics
 /// monitor. The first poll enables monitoring agent-side; the agent
 /// auto-disables it once polls stop. An unreachable agent has nothing to
@@ -1178,6 +1199,7 @@ commands! {
     ConfirmFlowPairing,
     CancelFlowPairing,
     StopFlowPairing,
+    IdentifyMouseButton,
     #[cfg(all(target_os = "macos", debug_assertions))]
     PollEventMonitor,
 }

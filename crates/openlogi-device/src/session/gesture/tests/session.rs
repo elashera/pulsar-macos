@@ -384,6 +384,104 @@ fn diverted_buttons_cover_every_button_diversion_once() {
     );
 }
 
+/// A Lift's DPI control has no OS-hook echo. Its own HID++ report must
+/// still be delivered as soon as the editor is told it may invite a press.
+#[tokio::test]
+async fn identification_signals_a_listening_dpi_control_and_restores_it() {
+    const DPI: u16 = 0x00c4;
+    const REPROG: u8 = 2;
+    let (raw, handle) = ScriptedRawHidChannel::with_responder(|request| {
+        let mut reply = vec![0; 20];
+        reply[..4].copy_from_slice(&request[..4]);
+        reply[0] = 0x11;
+        match (request[2], request[3] >> 4) {
+            (0, 1) => reply[4] = 4,
+            (0, 0) if request[4..6] == reprog_controls::FEATURE_ID.to_be_bytes() => {
+                reply[4] = REPROG;
+            }
+            (0, 0) => {}
+            (REPROG, 0) => reply[4] = 1,
+            (REPROG, 1) => {
+                reply[4..6].copy_from_slice(&DPI.to_be_bytes());
+                reply[8] = 0x20; // divertable
+            }
+            (REPROG, 2) => reply[4..6].copy_from_slice(&DPI.to_be_bytes()),
+            (REPROG, 3) => return Some(request.to_vec()),
+            _ => panic!("unexpected identification request: {request:02x?}"),
+        }
+        Some(reply)
+    });
+    let incoming = raw.incoming_sender();
+    let wake_lookup = handle.hold_next_response(
+        openlogi_fixture::RequestMatch::Hidpp20,
+        &[0x10, 0xff, 0, 0, 0x1d, 0x4b, 0],
+    );
+    let route = DeviceRoute::Direct {
+        vendor_id: 0x046d,
+        product_id: 0xb031,
+    };
+    let registry = ChannelRegistry::default();
+    registry.replace_node(
+        NodeId::from("test-lift".to_owned()),
+        [route.clone()],
+        scripted_channel(raw).await,
+    );
+    let (sink, mut inputs) = mpsc::unbounded_channel();
+    let (stop, shutdown) = oneshot::channel();
+    let (_signal, device_io) = crate::device_io_channel();
+    let ready = CaptureReadiness::default();
+    let capture = run_capture_session(
+        route,
+        CaptureSpec {
+            readiness: Some(ready.clone()),
+            ..CaptureSpec::default()
+        },
+        CaptureHost {
+            sink,
+            shutdown,
+            channel_slot: Arc::default(),
+            registry: &registry,
+            device_io,
+        },
+    );
+    let press_and_stop = async {
+        wake_lookup.request_written().await;
+        assert!(!ready.listening(), "capture setup is still in progress");
+        wake_lookup.release();
+        while !ready.listening() {
+            tokio::task::yield_now().await;
+        }
+        let mut report = vec![0; 20];
+        report[..6].copy_from_slice(&[0x11, 0xff, REPROG, 0, 0, 0xc4]);
+        incoming.send(report).unwrap();
+        assert_eq!(
+            inputs.recv().await,
+            Some(CapturedInput::ButtonDown(ButtonId::DpiToggle))
+        );
+        stop.send(CaptureSessionStop::Shutdown).unwrap();
+    };
+    let (outcome, ()) = tokio::time::timeout(std::time::Duration::from_secs(2), async {
+        tokio::join!(capture, press_and_stop)
+    })
+    .await
+    .expect("the first report after readiness reaches the listening session");
+    assert!(matches!(outcome, Ok(CaptureSessionOutcome::Restored)));
+    assert!(!ready.listening());
+    let reporting_flags: Vec<_> = handle
+        .written_reports()
+        .into_iter()
+        .filter(|report| {
+            report[2] == REPROG && report[3] >> 4 == 3 && report[4..6] == DPI.to_be_bytes()
+        })
+        .map(|report| report[6])
+        .collect();
+    assert_eq!(
+        reporting_flags,
+        [0x23, 0x22],
+        "divert once, then restore native reporting"
+    );
+}
+
 #[tokio::test]
 async fn pending_restore_waits_for_a_replacement_then_undiverts_through_it() {
     let route = DeviceRoute::Direct {

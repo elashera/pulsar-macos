@@ -297,6 +297,7 @@ fn wanted_sessions(
 /// at most in the pointer context they were selected for.
 fn same_bindings(a: &DispatchPlan, b: &DispatchPlan) -> bool {
     let DispatchPlan {
+        button_probe,
         config_key,
         bindings,
         gesture_bindings,
@@ -307,7 +308,8 @@ fn same_bindings(a: &DispatchPlan, b: &DispatchPlan) -> bool {
         pointer: _,
         shift_bindings,
     } = a;
-    *config_key == b.config_key
+    *button_probe == b.button_probe
+        && *config_key == b.config_key
         && *bindings == b.bindings
         && *gesture_bindings == b.gesture_bindings
         && *side_gesture_bindings == b.side_gesture_bindings

@@ -179,6 +179,30 @@ fn saved_config_verdict(saved: &SavedConfig, revision: ConfigRevision) -> SavedC
               future off a dozen of them with `std::future::ready`"
 )]
 impl Agent for AgentServer {
+    async fn identify_button(
+        self,
+        _: Context,
+        token: u64,
+        command: openlogi_ipc::IdentifyButton,
+    ) -> openlogi_ipc::Identification {
+        let start = matches!(command, openlogi_ipc::IdentifyButton::Start(_));
+        let result = self
+            .orchestrator
+            .lock()
+            .await
+            .identify_button(token, command);
+        if start && result == openlogi_ipc::Identification::Preparing {
+            tokio::spawn(async move {
+                tokio::time::sleep(std::time::Duration::from_secs(15)).await;
+                self.orchestrator
+                    .lock()
+                    .await
+                    .identify_button(token, openlogi_ipc::IdentifyButton::Stop);
+            });
+        }
+        result
+    }
+
     async fn protocol_version(self, _: Context) -> u32 {
         PROTOCOL_VERSION
     }

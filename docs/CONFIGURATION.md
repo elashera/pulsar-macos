@@ -617,7 +617,10 @@ another button is already holding the same key through `HoldShortcut`, the tap
 is skipped and only the modifiers go down, so that button keeps its key held.
 
 `HoldModifier` holds one or more bare modifiers with no ordinary key, under
-those same lifetime and release rules. In **Buttons**, select a marker and click **Choose a key…**,
+those same lifetime and release rules. In **Buttons**, select a marker or click **Identify button** and press a
+programmable button on the connected mouse. Pulsar temporarily captures the
+device's controls, selects the reported marker and restores its normal mappings.
+The session also ends on cancel or after 15 seconds. Click **Choose a key…**,
 select a key on the Mac keyboard, choose **Tap** or **Hold**, and **Save**.
 A single modifier can use either mode. `TapModifier` sends its down and up
 edges immediately. For a chord, the current-action editor also accepts typed or

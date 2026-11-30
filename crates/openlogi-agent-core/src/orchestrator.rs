@@ -666,6 +666,7 @@ impl SharedHandles {
 
 /// Owns the config + device selection and keeps [`SharedHandles`] in sync.
 pub struct Orchestrator {
+    button_probe: Option<(u64, String, crate::capture_plan::ButtonProbe)>,
     config: Config,
     devices: Vec<AgentDevice>,
     current: usize,
@@ -931,6 +932,7 @@ impl Orchestrator {
             reaching: None,
         };
         let orch = Self {
+            button_probe: None,
             config,
             devices: Vec::new(),
             current: 0,
@@ -1427,6 +1429,51 @@ impl Orchestrator {
         })
     }
 
+    /// Start, read or stop an ephemeral device-specific button capture.
+    pub fn identify_button(
+        &mut self,
+        token: u64,
+        command: openlogi_ipc::IdentifyButton,
+    ) -> openlogi_ipc::Identification {
+        use openlogi_ipc::{Identification, IdentifyButton};
+        if let IdentifyButton::Start(key) = command {
+            if !self.devices.iter().any(|dev| {
+                dev.config_key == key
+                    && dev.online
+                    && dev.route.is_some()
+                    && dev
+                        .capabilities
+                        .is_some_and(|caps| caps.buttons || caps.button_spy)
+                    && !dev.kind.is_keyboard_family()
+                    && self.config.device_enabled(&key)
+            }) {
+                return Identification::Ended;
+            }
+            self.button_probe = Some((token, key, Default::default()));
+            self.publish_capture_plans();
+            return Identification::Preparing;
+        }
+        let Some((active, _, probe)) = &self.button_probe else {
+            return Identification::Ended;
+        };
+        if token != *active {
+            return Identification::Ended;
+        }
+        if command == IdentifyButton::Poll && probe.pressed().is_none() {
+            return if probe.readiness.listening() {
+                Identification::Waiting
+            } else {
+                Identification::Preparing
+            };
+        }
+        let result = probe
+            .pressed()
+            .map_or(Identification::Ended, Identification::Pressed);
+        self.button_probe = None;
+        self.publish_capture_plans();
+        result
+    }
+
     fn publish_capture_plans(&self) {
         publish_arc_if_changed(&self.capture_plans_tx, self.capture_publication());
     }
@@ -1566,6 +1613,11 @@ impl Orchestrator {
             plan.dispatch.invert_wheel = wheel_inverted(&self.config, dev);
             plan.target.spec.divert_main_wheel =
                 main_wheel_divert(&self.config, dev, self.os_mouse_hook_available);
+            if let Some((_, key, probe)) = &self.button_probe
+                && key == &dev.config_key
+            {
+                plan.identify_buttons(probe.clone());
+            }
             let mut plan = plan.with_onboard(&self.config, layout);
             if let Some(keyboard) = keyboards
                 .iter()

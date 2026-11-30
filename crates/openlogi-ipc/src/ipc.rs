@@ -194,8 +194,30 @@ pub use succession::Identity;
 ///      and `ActionRingIcon::{Channel1, Channel2, Channel3}` appended after
 ///      them — a device's move to another Easy-Switch channel, bound to a
 ///      button or an Actions Ring slot.
-/// v47: Pulsar explicit bare-modifier taps.
+/// v47: Pulsar button identification and explicit bare-modifier taps.
 pub const PROTOCOL_VERSION: u32 = 47;
+
+/// Commands for a transient mouse-button identification session.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum IdentifyButton {
+    /// Start listening on this device's capture plan.
+    Start(String),
+    /// Read the first reported button.
+    Poll,
+    /// Restore the normal capture plan.
+    Stop,
+}
+
+/// The result for one identification session.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Identification {
+    /// The device session is restoring or arming its controls.
+    Preparing,
+    /// The physical listener is ready.
+    Waiting,
+    Pressed(openlogi_core::binding::ButtonId),
+    Ended,
+}
 
 /// Environment variable through which the agent hands a supervised helper the
 /// run token it will serve, so the helper knows which agent it belongs to
@@ -1264,4 +1286,6 @@ pub trait Agent {
     /// held trigger cancels instead of choosing the slot last reported by
     /// [`Agent::action_ring_hover`].
     async fn action_ring_unhover(session_id: u64) -> Result<(), ActionRingCommandError>;
+    /// Identify a physical button without modifying its saved action.
+    async fn identify_button(token: u64, command: IdentifyButton) -> Identification;
 }

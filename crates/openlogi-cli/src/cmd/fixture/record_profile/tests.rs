@@ -115,6 +115,15 @@ impl TestAgent {
     reason = "the in-process IPC service intentionally returns immediate scripted values"
 )]
 impl Agent for TestAgent {
+    async fn identify_button(
+        self,
+        _: TarpcContext,
+        _: u64,
+        _: openlogi_ipc::IdentifyButton,
+    ) -> openlogi_ipc::Identification {
+        openlogi_ipc::Identification::Ended
+    }
+
     async fn protocol_version(self, _: TarpcContext) -> u32 {
         PROTOCOL_VERSION
     }

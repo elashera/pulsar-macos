@@ -204,6 +204,18 @@ impl InputDispatcher {
         input: CapturedInput,
     ) {
         let key = session.device_key();
+        if let Some(probe) = &plan.button_probe {
+            match &input {
+                CapturedInput::ButtonDown(button) | CapturedInput::ButtonPulse(button) => {
+                    probe.observe(*button);
+                    return;
+                }
+                CapturedInput::ButtonUp(_)
+                | CapturedInput::Gesture(_, _)
+                | CapturedInput::HeldWheel { .. } => return,
+                _ => {}
+            }
+        }
         match input {
             CapturedInput::Gesture(button, direction) => {
                 let Some(press) = self.held_presses.get(session, button) else {

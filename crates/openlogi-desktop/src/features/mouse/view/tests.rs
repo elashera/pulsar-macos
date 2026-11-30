@@ -1332,3 +1332,61 @@ fn keyboard_diagram_stages_tap_or_hold_until_save(cx: &mut TestAppContext) {
         assert_forward_binding(cx, &action);
     }
 }
+
+#[gpui::test]
+fn physical_identification_selects_the_reported_marker_without_saving(cx: &mut TestAppContext) {
+    use crate::services::ipc::Command;
+    use openlogi_ipc::{Identification, IdentifyButton};
+    let _locale = LOCALE_LOCK.lock().unwrap();
+    cx.update(gpui_kit::init);
+    let (commands, mut receiver) = tokio::sync::mpsc::unbounded_channel();
+    cx.update(|cx| {
+        let mice = [crate::state::tests::direct_inventory([1, 2, 3, 4])];
+        let resolver = AssetResolver::new();
+        let state = cx.new(|_| {
+            AppState::new(Sources {
+                inventories: &mice,
+                ..Sources::in_memory(Config::ephemeral(), &resolver, commands)
+            })
+        });
+        AppState::set_global(state, cx);
+    });
+    let (view, cx) = cx.add_window_view(MouseModelView::new);
+    cx.simulate_resize(size(px(1200.), px(1000.)));
+    cx.update(|window, cx| {
+        window.activate_window();
+        window.draw(cx).clear(cx);
+    });
+    let before = cx.update(|_, cx| AppState::try_read(cx).unwrap().button_bindings().clone());
+    click_picker_control(cx, "identify-button");
+    cx.run_until_parked();
+    let mut next_request = || loop {
+        let command = receiver.try_recv().expect("identification request");
+        if let Command::IdentifyMouseButton(request) = command {
+            break request;
+        }
+    };
+    let start = next_request();
+    assert!(matches!(start.command, IdentifyButton::Start(_)));
+    let token = start.token;
+    start.reply.send(Identification::Preparing).unwrap();
+    cx.run_until_parked();
+    for reply in [
+        Identification::Waiting,
+        Identification::Pressed(ButtonId::Forward),
+    ] {
+        cx.executor()
+            .advance_clock(std::time::Duration::from_millis(100));
+        cx.run_until_parked();
+        let poll = next_request();
+        assert_eq!((poll.token, poll.command), (token, IdentifyButton::Poll));
+        poll.reply.send(reply).unwrap();
+        cx.run_until_parked();
+    }
+    view.read_with(cx, |view, cx| {
+        assert!(view.identification.is_none());
+        assert_eq!(view.mode.control(), Some(ButtonId::Forward.into()));
+        assert_eq!(AppState::try_read(cx).unwrap().button_bindings(), &before);
+    });
+    assert_eq!(next_request().command, IdentifyButton::Stop);
+}

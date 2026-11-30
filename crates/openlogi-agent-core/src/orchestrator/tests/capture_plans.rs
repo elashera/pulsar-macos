@@ -962,3 +962,57 @@ fn two_mouse_hidpp_plans_are_device_scoped_while_hook_fallback_is_selected_devic
         "the passive Windows fallback is one selected-device map, not a per-source map"
     );
 }
+
+#[test]
+fn identifying_a_button_is_scoped_and_restores_the_previous_plans() {
+    use openlogi_ipc::{Identification, IdentifyButton};
+    let mut orch = orchestrator(Config::default());
+    let one = direct_inventory(Some("one"), [1, 2, 3, 4]);
+    let mut two = direct_inventory(Some("two"), [4, 3, 2, 1]);
+    two.receiver.product_id = 0xb042;
+    orch.refresh_inventory(&[one, two], &[], false);
+    let before = orch.shared.capture_plans.borrow().clone();
+    let key = before.plans()[0].dispatch.config_key.clone();
+    assert_eq!(
+        orch.identify_button(7, IdentifyButton::Start(key.clone())),
+        Identification::Preparing
+    );
+    assert_eq!(
+        orch.identify_button(6, IdentifyButton::Stop),
+        Identification::Ended
+    );
+    let captured = orch.shared.capture_plans.borrow().clone();
+    let wanted = captured
+        .plans()
+        .iter()
+        .find(|p| p.dispatch.config_key == key)
+        .unwrap();
+    assert!(
+        wanted
+            .target
+            .spec
+            .divert_buttons
+            .iter()
+            .any(|(_, b)| *b == ButtonId::MiddleClick)
+    );
+    assert_eq!(
+        captured
+            .plans()
+            .iter()
+            .filter(|p| p.dispatch.button_probe.is_some())
+            .count(),
+        1
+    );
+    let probe = wanted.dispatch.button_probe.as_ref().unwrap();
+    probe.observe(ButtonId::Back);
+    probe.observe(ButtonId::Forward);
+    assert_eq!(
+        orch.identify_button(7, IdentifyButton::Poll),
+        Identification::Pressed(ButtonId::Back)
+    );
+    assert_eq!(*orch.shared.capture_plans.borrow(), before);
+    assert_eq!(
+        orch.identify_button(7, IdentifyButton::Poll),
+        Identification::Ended
+    );
+}

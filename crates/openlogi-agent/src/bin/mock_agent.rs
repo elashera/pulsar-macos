@@ -1002,6 +1002,15 @@ fn snapshot_of(state: &State) -> AgentSnapshot {
               the real server impl, which is the point of the mock"
 )]
 impl Agent for MockAgent {
+    async fn identify_button(
+        self,
+        _: Context,
+        _: u64,
+        _: openlogi_ipc::IdentifyButton,
+    ) -> openlogi_ipc::Identification {
+        openlogi_ipc::Identification::Ended
+    }
+
     async fn protocol_version(self, _: Context) -> u32 {
         PROTOCOL_VERSION
     }

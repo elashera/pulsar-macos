@@ -1,3 +1,4 @@
+mod identify;
 use crate::ui::theme::FocusRingStyle as _;
 use std::collections::{BTreeMap, BTreeSet};
 use std::mem;
@@ -30,9 +31,9 @@ use super::inspector::{
 use super::leader_lines::{Geometry as LeaderGeometry, Label, paint as paint_leader_lines};
 use crate::app::{glow_canvas, keyboard_glow};
 use crate::features::binding_editor::{Recording, RecordsShortcut, ShortcutRecorder};
-use crate::features::system_actions::extra_mouse_actions;
 use crate::features::keyboard::editors::{PowerUserKind, text_editor_placeholder};
 use crate::features::profiles::{profile_canvas_status, profile_name};
+use crate::features::system_actions::extra_mouse_actions;
 use crate::services::assets::{GlowGeometry, ResolvedAsset};
 use crate::state::{AppState, BindingLayer, DeviceKey, DeviceRecord, StateEvent};
 use crate::ui::theme::{self, ACCENT_BLUE};
@@ -178,6 +179,8 @@ impl<'a> MouseWorkspaceData<'a> {
 pub struct MouseModelView {
     focus_handle: FocusHandle,
     current_device_key: Option<DeviceKey>,
+    identification: Option<gpui::Task<()>>,
+    identify_message: Option<&'static str>,
     hovered: Option<MouseControlId>,
     mode: EditorMode,
     action_search: Entity<InputState>,
@@ -251,6 +254,8 @@ impl MouseModelView {
         Self {
             focus_handle: cx.focus_handle(),
             current_device_key: None,
+            identification: None,
+            identify_message: None,
             hovered: None,
             mode: EditorMode::Idle,
             action_search,
@@ -348,6 +353,8 @@ impl MouseModelView {
             return;
         }
         self.current_device_key = device_key;
+        self.identification = None;
+        self.identify_message = None;
         self.hovered = None;
         self.mode = EditorMode::Idle;
     }
@@ -548,6 +555,7 @@ impl Render for MouseModelView {
         let hovered = self.hovered;
         let profile_status = profile_canvas_status(cx);
 
+        let identify = self.identify_control(&hotspots, cx);
         let hotspots_outer = hotspots.clone();
         let labels_outer = labels.clone();
         let leader_canvas = leader_canvas(hotspots, labels, highlight, mouse_left, mouse_w);
@@ -596,7 +604,14 @@ impl Render for MouseModelView {
             self.action_picker_context(&view),
             cx,
         );
-        workspace_layout(canvas, profile_status, inspector, &self.focus_handle, view)
+        workspace_layout(
+            canvas,
+            profile_status,
+            identify,
+            inspector,
+            &self.focus_handle,
+            view,
+        )
     }
 }
 
@@ -630,6 +645,7 @@ fn model_canvas(
 fn workspace_layout(
     canvas: impl IntoElement,
     profile_status: Option<gpui::Div>,
+    identify: gpui::Div,
     inspector: impl IntoElement,
     focus_handle: &FocusHandle,
     view: Entity<MouseModelView>,
@@ -648,6 +664,7 @@ fn workspace_layout(
                 .h_full()
                 .overflow_hidden()
                 .children(profile_status)
+                .child(identify)
                 .child(
                     div()
                         .flex_1()

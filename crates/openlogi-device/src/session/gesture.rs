@@ -176,9 +176,34 @@ pub const GESTURE_SOURCE_BUTTONS: [(u16, ButtonId); 3] = [
     (reprog_controls::HAPTIC_PANEL_CID, ButtonId::HapticPanel),
 ];
 
+/// Readiness of one temporary capture request. Clones follow the same
+/// listener; a new request is a distinct target even with identical controls.
+#[derive(Debug, Clone, Default)]
+pub struct CaptureReadiness(Arc<std::sync::atomic::AtomicBool>);
+
+impl PartialEq for CaptureReadiness {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+}
+impl Eq for CaptureReadiness {}
+
+impl CaptureReadiness {
+    /// The device accepted its diversion and the input listener is installed.
+    #[must_use]
+    pub fn listening(&self) -> bool {
+        self.0.load(std::sync::atomic::Ordering::Acquire)
+    }
+    pub(super) fn set(&self, ready: bool) {
+        self.0.store(ready, std::sync::atomic::Ordering::Release);
+    }
+}
+
 /// Which of one device's controls a capture session should divert.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct CaptureSpec {
+    /// Set only for an editor waiting to identify a physical control.
+    pub readiness: Option<CaptureReadiness>,
     /// Divert the thumb wheel over `0x2150`, or Gestures2 gesture 46 on a
     /// device without it (rotation rebind / sensitivity / click bound).
     pub capture_thumbwheel: bool,
@@ -246,7 +271,14 @@ pub async fn run_capture_session(
     {
         let _ = host.sink.send(CapturedInput::HostModeEntered);
     }
-    Ok(run_capture(shared, GestureCapture::new(armed), host).await)
+    let identifiable = !armed.diverted_buttons().is_empty()
+        || !armed.dpi_cids.is_empty()
+        || armed
+            .onboard
+            .as_ref()
+            .is_some_and(|onboard| onboard.captured_count() > 0);
+    let readiness = spec.readiness.filter(|_| identifiable);
+    Ok(run_capture(shared, GestureCapture::new(armed), host, readiness.as_ref()).await)
 }
 
 /// Gesture capture as [`run_capture`] drives it: the armed controls, and the

@@ -509,6 +509,13 @@ fn hold_modifier_bits() {
     let ctrl_shift = "Ctrl+Shift".parse().expect("valid modifier set");
     assert_wire(&Action::HoldModifier(ctrl_shift), "3d06");
     assert_wire(&Action::TapModifier(ctrl_shift), "4106");
+    assert_wire(
+        &AgentRequest::IdentifyButton {
+            token: 1,
+            command: openlogi_ipc::IdentifyButton::Poll,
+        },
+        "3a0101",
+    );
 }
 
 /// The Easy-Switch channel actions are unit variants appended after
