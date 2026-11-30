@@ -273,16 +273,16 @@ impl AssetResolver {
         self.index.as_ref().map(|index| index.devices.len())
     }
 
-    /// The asset for a HID++ model, read from disk the first time this
-    /// resolver is asked for it and from memory after that.
+    /// The asset for a HID++ device identified by model info or firmware name,
+    /// read from disk once and subsequently served from memory.
     pub fn resolve(
         &self,
-        model: &DeviceModelInfo,
+        model: Option<&DeviceModelInfo>,
         codename: Option<&str>,
     ) -> Option<ResolvedAsset> {
         let index = self.index.as_ref()?;
         let (depot, entry) = resolve_in_index(index, model, codename)?;
-        let extended_model_id = model.extended_model_id;
+        let extended_model_id = model.map_or(0, |info| info.extended_model_id);
         let mut asset = self.remembered(
             AssetKey::Variant {
                 depot: depot.to_owned(),
@@ -611,15 +611,16 @@ fn resolve_metadata(
 ///    `ext=01 + b042`). Safe in practice because Logitech reserves PID
 ///    ranges per product family.
 /// 4. Firmware `codename` ↔ registry `displayName` (exact, case-insensitive).
-///    Last resort for devices whose live PID is absent from the registry
-///    under every transport — e.g. an MX Master 3S over BTLE reports model
-///    id `b034`, but the registry keys the 3S as `2b043`; only the name
-///    ("MX Master 3S") still lines up.
+///    Covers a partial probe with no model info and older indexes missing
+///    the PID for the active transport.
 pub(crate) fn resolve_in_index<'a>(
     index: &'a Index,
-    model: &DeviceModelInfo,
+    model: Option<&DeviceModelInfo>,
     codename: Option<&str>,
 ) -> Option<(&'a str, &'a DeviceEntry)> {
+    if model.is_none() && codename.is_none() {
+        return None;
+    }
     if let Ok(forced) = std::env::var(openlogi_core::env::FORCE_DEPOT)
         && let Some((depot, entry)) = index
             .devices
@@ -630,14 +631,16 @@ pub(crate) fn resolve_in_index<'a>(
         debug!(depot, "OPENLOGI_FORCE_DEPOT override active");
         return Some((depot, entry));
     }
-    let strict = strict_candidates(model);
-    if let Some((depot, entry)) = strict.iter().find_map(|m| index.find_by_model_id(m)) {
-        return Some((depot, entry));
-    }
-    let suffix = suffix_candidates(model);
-    if let Some(hit) = suffix.iter().find_map(|m| index.find_by_model_id_suffix(m)) {
-        debug!(depot = hit.0, "asset matched via bolt-pid suffix fallback");
-        return Some(hit);
+    if let Some(model) = model {
+        let strict = strict_candidates(model);
+        if let Some((depot, entry)) = strict.iter().find_map(|m| index.find_by_model_id(m)) {
+            return Some((depot, entry));
+        }
+        let suffix = suffix_candidates(model);
+        if let Some(hit) = suffix.iter().find_map(|m| index.find_by_model_id_suffix(m)) {
+            debug!(depot = hit.0, "asset matched via bolt-pid suffix fallback");
+            return Some(hit);
+        }
     }
 
     // Last resort: bridge by firmware codename ↔ registry displayName.

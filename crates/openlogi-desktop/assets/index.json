@@ -32,6 +32,58 @@
           "bytes": 164149
         }
       ]
+    },
+    "mx_vertical_mini": {
+      "modelId": "2b031",
+      "modelIds": [
+        "2b031"
+      ],
+      "displayName": "LIFT",
+      "extendedDisplayName": "Wireless LIFT MOUSE",
+      "type": "MOUSE",
+      "asset_path": "v1/devices/mx_vertical_mini/",
+      "files": [
+        {
+          "name": "core_metadata_left.json",
+          "sha256": "70207c405465a9711f092929835ac15ec1d0c81faf7b23fb22be82341464f0ad",
+          "bytes": 7115
+        },
+        {
+          "name": "core_metadata_right.json",
+          "sha256": "c47413434aa97710e045d13e96691812bd71b924b16e24ef9bb0aa159c827782",
+          "bytes": 7216
+        },
+        {
+          "name": "front_core.png",
+          "sha256": "b37c83d8b34c1a67dd8b666e07239c067f0158e9794f0cda834b31df7304ab8b",
+          "bytes": 186156
+        },
+        {
+          "name": "front_ext_1.png",
+          "sha256": "dbced15bce118c72c0b1ea69226f3332190a3485aa2deb1d4216d106e7c968ce",
+          "bytes": 185084
+        },
+        {
+          "name": "front_ext_2.png",
+          "sha256": "65b1337c6a5ae27af1ca6521e49fb58701ea2ee765b338904f4f2abdb3db95bf",
+          "bytes": 172575
+        },
+        {
+          "name": "front_ext_3.png",
+          "sha256": "5bde0d8f2f12e101b6853034881e62c82596df75ccaf663a8252ee4a78ab8cad",
+          "bytes": 211522
+        },
+        {
+          "name": "front_ext_8.png",
+          "sha256": "057c53b97f3880b992677298b83355d8a35aad1c01bc254eb9d9767b8b83eaf7",
+          "bytes": 624070
+        },
+        {
+          "name": "manifest.json",
+          "sha256": "4c121c4e2043efd91544ec25e7ef36876c6ead602b1c05d1a3ee14f10b485012",
+          "bytes": 5563
+        }
+      ]
     }
   }
 }

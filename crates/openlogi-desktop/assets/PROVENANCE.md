@@ -15,4 +15,6 @@ These files are vendored locally so Pulsar can render the MX Master 3S mouse mod
 - `mx_master_3s/side_core.png`
 
 ## Why these files
-They are the minimum local snapshot needed for the MX Master 3S device card/buttons view to resolve a real bundled render and hotspot metadata instead of the synthetic silhouette fallback.
+The device card uses `front_core.png`. The Buttons editor uses `side_core.png` with the six assignment markers from `core_metadata.json`. A HID++ device whose probe lacks model information can still use the base render when its name matches the catalog entry exactly (case-insensitive).
+
+The Lift uses the official `v1/devices/mx_vertical_mini/` manifest, front renders and right/left metadata. Each file is verified against the mirror index. The four button markers come from the matching hand’s `device_buttons_image`.

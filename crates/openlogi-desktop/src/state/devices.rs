@@ -288,14 +288,11 @@ pub(super) fn build_device_list(
             let route = DeviceRoute::for_slot(inv, paired.slot);
             let receiver_brand = find_receiver(inv.receiver.vendor_id, inv.receiver.product_id)
                 .map(|receiver| receiver.brand);
-            let (model_key, asset, model_info, codename, serial_number, unit_id) =
+            let asset = resolver.resolve(paired.model_info.as_ref(), paired.codename.as_deref());
+            let (model_key, serial_number, unit_id) =
                 if let Some(model) = paired.model_info.as_ref() {
-                    let asset = resolver.resolve(model, paired.codename.as_deref());
                     (
                         model.model_key(),
-                        asset,
-                        Some(model.clone()),
-                        paired.codename.clone(),
                         model.serial_number.clone(),
                         model.unit_id,
                     )
@@ -308,7 +305,7 @@ pub(super) fn build_device_list(
                         || format!("slot{}", paired.slot),
                         |w| format!("wpid{w:04x}"),
                     );
-                    (key, None, None, paired.codename.clone(), None, [0u8; 4])
+                    (key, None, [0u8; 4])
                 };
             let stable_id = DeviceStableId::from_parts(
                 route.as_ref(),
@@ -339,8 +336,8 @@ pub(super) fn build_device_list(
                 model_name: display_name.clone(),
                 display_name,
                 asset,
-                model_info,
-                codename,
+                model_info: paired.model_info.clone(),
+                codename: paired.codename.clone(),
                 wpid: paired.wpid,
                 serial_number,
                 unit_id,
@@ -496,7 +493,7 @@ fn camera_record(camera: &Camera, resolver: &AssetResolver) -> DeviceRecord {
     // their own — the config key doubles as the route key.
     let route_key = config_key.clone();
     let model_info = camera_model_info(camera);
-    let asset = resolver.resolve(&model_info, Some(&camera.name));
+    let asset = resolver.resolve(Some(&model_info), Some(&camera.name));
     DeviceRecord {
         model_key: format!("{:04x}", camera.product_id),
         config_key,
@@ -766,9 +763,13 @@ fn offline_record(
         .as_deref()
         .and_then(|model_id| resolver.resolve_registry_model(model_id))
         .or_else(|| {
-            model_info
-                .as_ref()
-                .and_then(|model| resolver.resolve(model, identity.codename.as_deref()))
+            let name = identity.codename.as_deref().or_else(|| {
+                identity
+                    .driver_id
+                    .is_none()
+                    .then_some(identity.display_name.as_str())
+            });
+            resolver.resolve(model_info.as_ref(), name)
         });
     // Keep offline standalone records keyed exactly as before. The registry id
     // only selects artwork and must not alter configuration or deduplication.

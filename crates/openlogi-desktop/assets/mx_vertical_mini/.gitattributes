@@ -1,0 +1,2 @@
+# Keep the mirrored metadata byte-for-byte identical to its published checksum.
+*.json -text whitespace=cr-at-eol

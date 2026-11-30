@@ -15,6 +15,64 @@ fn resolver_over(roots: &[&Path], index: Option<Index>) -> AssetResolver {
     }
 }
 
+#[test]
+fn vendored_mx_master_art_survives_a_partial_probe() {
+    use crate::state::{AppState, Sources};
+    use openlogi_core::config::Config;
+    use openlogi_fixture::DeviceProfile;
+
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets");
+    let resolver = resolver_over(&[&root], load_index(std::slice::from_ref(&root)));
+    let mut profile: DeviceProfile = serde_json::from_str(include_str!(
+        "../../../../../fixtures/devices/mx-master-3s-001/profile.json"
+    ))
+    .unwrap();
+    profile.inventories[0].paired[0].model_info = None;
+    for (name, expected) in [("MX Master 3S", true), ("MX Master 3", false)] {
+        profile.inventories[0].paired[0].codename = Some(name.into());
+        let (commands, _receiver) = tokio::sync::mpsc::unbounded_channel();
+        let state = AppState::new(Sources {
+            inventories: &profile.inventories,
+            ..Sources::in_memory(Config::ephemeral(), &resolver, commands)
+        });
+        let record = state.current_record().unwrap();
+        assert_eq!(record.asset.is_some(), expected, "{name}");
+        if let Some(asset) = &record.asset {
+            let depot = root.join("mx_master_3s");
+            assert_eq!(asset.image_path, depot.join("side_core.png"));
+            assert_eq!(asset.hero_image_path, Some(depot.join("front_core.png")));
+            assert_eq!(asset.metadata.assignments().count(), 6);
+        }
+    }
+}
+
+#[test]
+fn vendored_mx_master_art_loads_from_a_legacy_offline_identity() {
+    use crate::state::{AppState, Sources};
+    use openlogi_core::config::Config;
+
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets");
+    let resolver = resolver_over(&[&root], load_index(std::slice::from_ref(&root)));
+    let mut config = Config::ephemeral();
+    config.set_device_identity(
+        "unit:01020304",
+        serde_json::from_value(serde_json::json!({
+            "display_name": "MX Master 3S",
+            "kind": "mouse",
+            "capabilities": openlogi_core::device::Capabilities::default()
+        }))
+        .unwrap(),
+    );
+    let (commands, _receiver) = tokio::sync::mpsc::unbounded_channel();
+    let state = AppState::new(Sources::in_memory(config, &resolver, commands));
+    let mouse = state.current_record().unwrap();
+    assert!(!mouse.is_online());
+    assert_eq!(
+        mouse.asset.as_ref().unwrap().image_path,
+        root.join("mx_master_3s/side_core.png")
+    );
+}
+
 fn mx_master_3s_entry(model_ids: Vec<String>) -> DeviceEntry {
     DeviceEntry {
         model_id: "2b043".to_string(),
@@ -73,7 +131,7 @@ fn secondary_pid_resolves_btle_3s_without_codename() {
     // The fix: the depot lists `2b034` alongside `2b043`, so the suffix
     // match on `b034` resolves the BTLE 3S by pid — no codename needed.
     let index = mx_master_3s_index();
-    let hit = resolve_in_index(&index, &btle_3s_model(), None);
+    let hit = resolve_in_index(&index, Some(&btle_3s_model()), None);
     assert_eq!(hit.map(|(depot, _)| depot), Some("mx_master_3s"));
 }
 
@@ -82,7 +140,7 @@ fn legacy_index_misses_btle_3s_by_pid() {
     // Before `modelIds`: only `2b043` is listed, so neither strict nor
     // suffix pid matching finds the BTLE 3S (`b034`).
     let index = legacy_mx_master_3s_index();
-    assert!(resolve_in_index(&index, &btle_3s_model(), None).is_none());
+    assert!(resolve_in_index(&index, Some(&btle_3s_model()), None).is_none());
 }
 
 #[test]
@@ -90,7 +148,7 @@ fn codename_bridges_btle_3s_on_legacy_index() {
     // Back-compat: on a legacy index the firmware codename still bridges
     // to the depot via displayName.
     let index = legacy_mx_master_3s_index();
-    let hit = resolve_in_index(&index, &btle_3s_model(), Some("MX Master 3S"));
+    let hit = resolve_in_index(&index, Some(&btle_3s_model()), Some("MX Master 3S"));
     assert_eq!(hit.map(|(depot, _)| depot), Some("mx_master_3s"));
 }
 
@@ -288,7 +346,7 @@ fn resolves_left_handed_lift_for_business_b033_ext6() {
     };
 
     let asset = resolver
-        .resolve(&model, None)
+        .resolve(Some(&model), None)
         .expect("left-handed Lift for Business should resolve without generic metadata");
     assert_eq!(asset.depot, depot);
     assert_eq!(asset.image_path, dir.join("front_ext_6.png"));
@@ -579,7 +637,9 @@ fn cached_m650_assets_keep_each_devices_firmware_name() {
         (Some("Signature M650 L"), "Signature M650 L"),
         (Some("Signature M650 Mouse"), "Signature M650"),
     ] {
-        let asset = resolver.resolve(&model, codename).expect("resolve M650");
+        let asset = resolver
+            .resolve(Some(&model), codename)
+            .expect("resolve M650");
         assert_eq!(asset.display_name, expected);
         assert_eq!(asset.image_path, depot.join("front.png"));
     }
@@ -643,7 +703,9 @@ fn g512_in_the_shared_g513_depot_shows_its_own_name() {
         (Some("G513 RGB MECHANICAL GAMING KEYBOARD"), "G513"),
         (Some("G512 RGB MECHANICAL GAMING KEYBOARD"), "G512"),
     ] {
-        let asset = resolver.resolve(&model, codename).expect("resolve c33c");
+        let asset = resolver
+            .resolve(Some(&model), codename)
+            .expect("resolve c33c");
         assert_eq!(asset.display_name, expected, "codename={codename:?}");
         assert_eq!(asset.depot, "g513");
         assert_eq!(asset.image_path, depot.join("front_ext6.png"));
@@ -795,13 +857,14 @@ fn a_found_asset_is_answered_from_memory_until_the_resolver_is_replaced() {
     let resolver = resolver_over(&[root.path()], Some(mx_master_3s_index()));
 
     let found = resolver
-        .resolve(&mx_master_3s(2), None)
+        .resolve(Some(&mx_master_3s(2)), None)
         .expect("the depot is on disk");
     std::fs::remove_dir_all(&dir).expect("remove the depot");
 
-    assert_eq!(resolver.resolve(&mx_master_3s(2), None), Some(found));
+    assert_eq!(resolver.resolve(Some(&mx_master_3s(2)), None), Some(found));
     assert_eq!(
-        resolver_over(&[root.path()], Some(mx_master_3s_index())).resolve(&mx_master_3s(2), None),
+        resolver_over(&[root.path()], Some(mx_master_3s_index()))
+            .resolve(Some(&mx_master_3s(2)), None),
         None,
         "a replacement resolver reads the disk again"
     );
@@ -845,11 +908,11 @@ fn a_found_standalone_asset_is_answered_from_memory_too() {
 fn a_depot_that_lands_after_a_miss_is_found_by_the_same_resolver() {
     let root = tempfile::tempdir().expect("create temp dir");
     let resolver = resolver_over(&[root.path()], Some(mx_master_3s_index()));
-    assert_eq!(resolver.resolve(&mx_master_3s(2), None), None);
+    assert_eq!(resolver.resolve(Some(&mx_master_3s(2)), None), None);
 
     write_variant_depot(root.path(), &[(2, 100)]);
 
-    assert!(resolver.resolve(&mx_master_3s(2), None).is_some());
+    assert!(resolver.resolve(Some(&mx_master_3s(2)), None).is_some());
 }
 
 /// Two colours of one model share a depot and nothing else: the second must
@@ -861,10 +924,10 @@ fn colour_variants_of_one_depot_are_remembered_apart() {
     let resolver = resolver_over(&[root.path()], Some(mx_master_3s_index()));
 
     let graphite = resolver
-        .resolve(&mx_master_3s(2), None)
+        .resolve(Some(&mx_master_3s(2)), None)
         .expect("graphite resolves");
     let pale_grey = resolver
-        .resolve(&mx_master_3s(12), None)
+        .resolve(Some(&mx_master_3s(12)), None)
         .expect("pale grey resolves");
 
     assert_eq!(graphite.image_path, dir.join("side_ext_2.png"));
@@ -1192,7 +1255,7 @@ fn an_encrypted_colour_variant_is_drawn_as_the_base_model() {
     let resolver = resolver_over(&[root.path()], Some(g502_lightspeed_index()));
 
     let asset = resolver
-        .resolve(&g502_lightspeed(2), None)
+        .resolve(Some(&g502_lightspeed(2)), None)
         .expect("the purple G502 LIGHTSPEED resolves");
     assert_eq!(asset.image_path, dir.join("front.png"));
     assert_eq!(asset.hero_image_path, Some(dir.join("front.png")));
@@ -1213,7 +1276,7 @@ fn a_drawable_colour_variant_keeps_its_renders_and_metadata() {
     let resolver = resolver_over(&[root.path()], Some(g502_lightspeed_index()));
 
     let asset = resolver
-        .resolve(&g502_lightspeed(2), None)
+        .resolve(Some(&g502_lightspeed(2)), None)
         .expect("the purple G502 LIGHTSPEED resolves");
     assert_eq!(
         asset.image_path,
@@ -1291,11 +1354,39 @@ fn a_webp_colour_variant_gets_both_views_at_their_own_size() {
     };
 
     let asset = resolver
-        .resolve(&model, None)
+        .resolve(Some(&model), None)
         .expect("the G502 X PLUS ext2 resolves");
     let side = asset.side_view.as_ref().expect("the WebP side view");
     assert_eq!(side.image_path, dir.join(G502X_PLUS_EXT2_SIDE));
     assert_eq!((side.png_width, side.png_height), (1157, 2800));
     assert_eq!(asset.image_path, dir.join(G502X_PLUS_EXT2_FRONT));
     assert_eq!((asset.png_width, asset.png_height), (1662, 2800));
+}
+
+#[test]
+fn vendored_lift_exposes_only_its_four_assignment_markers() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets");
+    let resolver = resolver_over(&[&root], load_index(std::slice::from_ref(&root)));
+    let model = DeviceModelInfo {
+        model_ids: [0xb031, 0, 0],
+        ..btle_3s_model()
+    };
+    let asset = resolver
+        .resolve(Some(&model), Some("LIFT VERTICAL ERGONOMIC MOUSE"))
+        .expect("Lift artwork");
+    let slots: std::collections::BTreeSet<_> = asset
+        .metadata
+        .assignments()
+        .map(|a| a.slot_name.as_str())
+        .collect();
+    assert_eq!(
+        slots,
+        [
+            "SLOT_NAME_BACK_BUTTON",
+            "SLOT_NAME_FORWARD_BUTTON",
+            "SLOT_NAME_MIDDLE_BUTTON",
+            "SLOT_NAME_DPI_BUTTON"
+        ]
+        .into()
+    );
 }

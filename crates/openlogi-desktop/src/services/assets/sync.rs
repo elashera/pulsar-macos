@@ -120,7 +120,7 @@ pub fn sync_target(registry: &AssetRegistry, target: &AssetTarget) -> Result<()>
     // can fetch the right colour variant.
     let resolved = match target {
         AssetTarget::Hidpp { model, codename } => {
-            super::resolve_in_index(index, model, codename.as_deref())
+            super::resolve_in_index(index, Some(model), codename.as_deref())
                 .map(|(depot, entry)| (depot, entry, model.extended_model_id))
         }
         AssetTarget::Standalone { registry_model_id } => index
