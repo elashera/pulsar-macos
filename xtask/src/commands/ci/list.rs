@@ -19,12 +19,10 @@ Env CI always sets: CARGO_TERM_COLOR=always CARGO_INCREMENTAL=0 RUSTFLAGS=-D war
 
 Other PR workflows, not part of `cargo xtask ci`:
   Nix CI      (cd packaging && nix fmt -- --check flake.nix linux/package.nix \\
-                linux/nixos-module.nix ../flake.nix ../devenv.nix)
+                linux/nixos-module.nix ../devenv.nix)
               nix flake check ./packaging --all-systems --no-build --show-trace
-              nix flake check --all-systems --no-build --no-write-lock-file
   devenv CI   (cd packaging && nix fmt -- --check ../devenv.nix)
               devenv --no-tui shell -- true
-  Build       unsigned installers; only when touching xtask/packaging
 
 Exact commands: cargo xtask ci --dry-run
 Full map:       .claude/rules/ci.md
@@ -32,7 +30,7 @@ Full map:       .claude/rules/ci.md
 
 /// Shown with an unknown job name.
 pub(crate) const JOB_NAMES_HELP: &str = "\
-Jobs: rustfmt typos publish-closure shell clippy msrv rustdoc tests cargo-deny clippy-windows clippy-macos
+Jobs: rustfmt typos shell clippy msrv rustdoc tests cargo-deny clippy-windows clippy-macos
 Also: i18n wire
 The focused suites are not CI jobs of their own; they fail the test jobs.
 `cargo xtask ci --list` prints what each name runs.";

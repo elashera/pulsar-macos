@@ -2,7 +2,6 @@
 
 use super::*;
 use openlogi_core::config::{ConfigEdit, ConfigFile, ConfigRevision, MouseProfileTarget};
-use openlogi_core::update_feed::UpdateChannel;
 
 #[test]
 fn read_only_config_rolls_back_mutations_and_does_not_reload_agent() {
@@ -392,10 +391,10 @@ fn file_changed_after_general_save_reconciles_external_settings_without_resaving
     assert!(receiver.try_recv().is_err());
 }
 
-/// Picking a channel in a user-edited file adds the `update_channel` line and
+/// Picking a language in a user-edited file adds the `language` line and
 /// keeps every other byte, comments included.
 #[test]
-fn an_update_channel_pick_adds_only_its_line_to_a_user_file() {
+fn a_language_pick_adds_only_its_line_to_a_user_file() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join(openlogi_core::paths::CONFIG_FILE);
     let resolver = AssetResolver::new();
@@ -423,12 +422,13 @@ fn an_update_channel_pick_adds_only_its_line_to_a_user_file() {
     std::fs::write(&path, &edited).unwrap();
 
     let (mut state, _receiver) = file_backed(&resolver);
-    assert_eq!(
-        state.commit_update_channel(UpdateChannel::Beta),
-        [StateEvent::SettingsChanged]
+    assert!(
+        state
+            .commit_language(Some("de".into()))
+            .contains(&StateEvent::SettingsChanged)
     );
     let saved = std::fs::read_to_string(&path).unwrap();
-    let line = "update_channel = \"beta\"\n";
+    let line = "language = \"de\"\n";
     assert_eq!(saved.matches(line).count(), 1, "{saved}");
     assert_eq!(
         saved.replacen(line, "", 1),
@@ -439,8 +439,9 @@ fn an_update_channel_pick_adds_only_its_line_to_a_user_file() {
         Config::load_from_path(&path)
             .unwrap()
             .app_settings
-            .update_channel,
-        Some(UpdateChannel::Beta)
+            .language
+            .as_deref(),
+        Some("de")
     );
 }
 

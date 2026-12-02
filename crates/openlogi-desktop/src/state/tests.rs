@@ -46,7 +46,6 @@ use super::{
     Sources, StateEvent,
 };
 
-mod asset_targets;
 mod backlight;
 mod bindings;
 mod camera;

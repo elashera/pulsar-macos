@@ -4,10 +4,11 @@ name: CI
 # Job → command map: `.claude/rules/ci.md`
 # Changing a `run:` here without updating those two is a bug.
 
+# Manual only. These jobs target the upstream project's Namespace runners, which
+# this fork does not have, so nothing here starts on a push, a pull request or a
+# schedule. `cargo xtask ci` runs the same jobs locally.
 on:
-  push:
-    branches: [main, master]
-  pull_request:
+  workflow_dispatch:
 
 # Cancel superseded runs on the same ref (rapid PR pushes / force-pushes).
 # Always cancel here: CI never signs or publishes artifacts.
@@ -47,8 +48,8 @@ env:
 #   branch can be called master too.
 # - rust-cache keeps Cargo's registry/git inputs only for the other jobs;
 #   caching target/ through the GitHub cache produced 0.8-1.4 GB archives
-#   whose transfer often cost more than the cache saved. publish closure and
-#   wasm still save the linux-stable-debug key that stale-allows.yml restores.
+#   whose transfer often cost more than the cache saved. wasm still saves
+#   the linux-stable-debug key that stale-allows.yml restores.
 # - sccache stores compiler outputs individually, so jobs fetch only objects
 #   they need and can share unchanged dependencies across Cargo commands.
 # - only master/main writes CI caches; PR-scoped entries cannot warm other PRs.
@@ -90,7 +91,6 @@ jobs:
               - '.rustfmt.toml'
               - 'prek.toml'
               - 'sgconfig.yml'
-              - 'release-plz.toml'
               - 'devenv.*'
               - '.envrc'
               - 'flake.*'
@@ -119,27 +119,6 @@ jobs:
       - uses: ast-grep/action@370e627637505696e4365db4a149af9f2311afe8 # v1.4
         with:
           version: 0.45.1
-      # `ast-grep scan` skips hidden directories, so the guards over workflows
-      # and release scripts run on `.github` by name.
-      - name: Scan .github
-        run: ast-grep scan .github
-
-  publish-closure:
-    name: publish closure
-    runs-on: nscloud-ubuntu-24.04-amd64-8x16
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
-        with:
-          version: "v0.16.0"
-      - uses: Swatinem/rust-cache@v2
-        with:
-          prefix-key: v2-cargo
-          shared-key: linux-stable-debug
-          cache-targets: false
-          save-if: ${{ github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main' }}
-      - run: cargo xtask release check-publish
 
   # The shell equivalent of `rustfmt` + `clippy`. The file set is every tracked
   # file shfmt recognises as a shell script, so a new script is covered the day
@@ -333,7 +312,7 @@ jobs:
       fail-fast: false
       matrix:
         # Namespace has no Intel Macs. The x86_64 leg cross-compiles on Apple
-        # Silicon, as build.yml does for the Intel DMG, and Rosetta 2 runs the
+        # Silicon, and Rosetta 2 runs the
         # x86_64 test binaries. Cargo builds proc-macro tests for the host.
         include:
           - arch: arm64
@@ -506,7 +485,6 @@ jobs:
       - fmt
       - typos
       - ast-grep
-      - publish-closure
       - shell
       - clippy
       - msrv

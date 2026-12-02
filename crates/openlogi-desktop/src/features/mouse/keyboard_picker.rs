@@ -154,6 +154,62 @@ fn target(
     ))
 }
 
+/// The key caps. A click stages the key in `draft` and redraws the dialog.
+fn keyboard(draft: &Rc<Cell<Draft>>, pal: theme::Palette) -> gpui::Div {
+    let mut keyboard = v_flex()
+        .p_2()
+        .gap_1()
+        .border_1()
+        .border_color(pal.border)
+        .rounded_lg();
+    for (row_index, row) in ROWS.iter().enumerate() {
+        let mut line = h_flex().w_full().gap_1();
+        for (column, &key) in row.iter().enumerate() {
+            if key == "Down" {
+                continue;
+            }
+            let arrow = matches!(key, "Left" | "Right" | "Up");
+            let cap = |key: &'static str| {
+                let selected = draft.get().key == Some(key);
+                let draft = draft.clone();
+                control_button(format!("key-{row_index}-{column}-{key}"))
+                    .debug_selector(move || format!("keyboard-key-{key}-{column}"))
+                    .w_full()
+                    .min_w_0()
+                    .px_0()
+                    .h(px(if arrow { 17. } else { 36. }))
+                    .disabled(matches!(key, "Caps Lock" | "fn"))
+                    .selected(selected)
+                    .when(selected, |b| {
+                        b.selected_border(true, pal).selected_fill(true)
+                    })
+                    .label(legend(key))
+                    .tooltip(key)
+                    .on_click(move |_, window, _| {
+                        draft.set(Draft {
+                            key: Some(key),
+                            ..draft.get()
+                        });
+                        window.refresh();
+                    })
+            };
+            let column = v_flex()
+                .h(px(36.))
+                .justify_end()
+                .flex_basis(relative(width_units(key) / 17.))
+                .flex_grow(1.)
+                .min_w_0();
+            line = line.child(if key == "Up" {
+                column.justify_between().child(cap("Up")).child(cap("Down"))
+            } else {
+                column.child(cap(key))
+            });
+        }
+        keyboard = keyboard.child(line);
+    }
+    keyboard
+}
+
 fn open(
     current: Option<&Action>,
     holds: bool,
@@ -172,57 +228,7 @@ fn open(
         let pal = theme::palette(cx);
         let value = draft.get();
         let width = (f32::from(window.viewport_size().width) - 32.).clamp(320., 760.);
-        let mut keyboard = v_flex()
-            .p_2()
-            .gap_1()
-            .border_1()
-            .border_color(pal.border)
-            .rounded_lg();
-        for (row_index, row) in ROWS.iter().enumerate() {
-            let mut line = h_flex().w_full().gap_1();
-            for (column, &key) in row.iter().enumerate() {
-                if key == "Down" {
-                    continue;
-                }
-                let arrow = matches!(key, "Left" | "Right" | "Up");
-                let cap = |key: &'static str| {
-                    let selected = draft.get().key == Some(key);
-                    let draft = draft.clone();
-                    control_button(format!("key-{row_index}-{column}-{key}"))
-                        .debug_selector(move || format!("keyboard-key-{key}-{column}"))
-                        .w_full()
-                        .min_w_0()
-                        .px_0()
-                        .h(px(if arrow { 17. } else { 36. }))
-                        .disabled(matches!(key, "Caps Lock" | "fn"))
-                        .selected(selected)
-                        .when(selected, |b| {
-                            b.selected_border(true, pal).selected_fill(true)
-                        })
-                        .label(legend(key))
-                        .tooltip(key)
-                        .on_click(move |_, window, _| {
-                            draft.set(Draft {
-                                key: Some(key),
-                                ..draft.get()
-                            });
-                            window.refresh();
-                        })
-                };
-                let column = v_flex()
-                    .h(px(36.))
-                    .justify_end()
-                    .flex_basis(relative(width_units(key) / 17.))
-                    .flex_grow(1.)
-                    .min_w_0();
-                line = line.child(if key == "Up" {
-                    column.justify_between().child(cap("Up")).child(cap("Down"))
-                } else {
-                    column.child(cap(key))
-                });
-            }
-            keyboard = keyboard.child(line);
-        }
+        let keyboard = keyboard(&draft, pal);
         let mut mode_bar = h_flex().gap_2();
         for (mode, label) in [
             (ShortcutMode::Tap, tr!("actions.shortcut_tap")),

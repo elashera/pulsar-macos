@@ -45,7 +45,7 @@
      xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
      xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
   <Package Name="OpenLogi"
-           Manufacturer="AprilNEA"
+           Manufacturer="Pulsar"
            Version="$(var.Version)"
            UpgradeCode="$(var.UpgradeCode)"
            Language="1033"
@@ -64,7 +64,7 @@
       and terminal dialogs so closing the OpenLogi processes below cannot make
       a successful, cancelled, or failed install look like it simply vanished.
       Windows Installer suppresses this authored UI at the /qn UI level, so
-      staged updates remain non-interactive.
+      silent installs remain non-interactive.
     -->
     <UI>
       <TextStyle Id="WixUI_Font_Normal" FaceName="Tahoma" Size="8" />
@@ -86,9 +86,7 @@
         ExitDialog shows the checkbox only when NOT Installed (a first install
         or a major upgrade, never a repair or uninstall of the same package),
         and the launch uses the same condition. Order="1" runs it before the
-        EndDialog below. In-app updates never see this page: gpui-updater
-        applies the MSI at /passive, where no authored dialog is shown, and its
-        apply script relaunches the app itself.
+        EndDialog below.
         The launch is WixToolset.Util's predefined ShellExec action for this
         architecture. It starts the target in the target's own directory
         (INSTALLFOLDER, like the Start Menu shortcut), not in msiexec's
@@ -182,7 +180,7 @@
       Terminating it is safe: it holds no unsaved state, and the GUI's
       spawn-retry (or the Run key at next login) restarts the new binary.
       The GUI does have a window, so ask it to close first; terminate as the
-      fallback so silent upgrades (msiexec /qn, the future auto-updater) never
+      fallback so silent upgrades (msiexec /qn) never
       stall on a FilesInUse prompt.
 
       Target matches by image NAME, machine-wide by design of the element —
@@ -256,7 +254,5 @@
          crates/openlogi-desktop/build.rs) the shell picks up automatically. -->
     <Icon Id="OpenLogiIco" SourceFile="$(var.IconFile)" />
     <Property Id="ARPPRODUCTICON" Value="OpenLogiIco" />
-    <Property Id="ARPURLINFOABOUT" Value="https://openlogi.org" />
-    <Property Id="ARPHELPLINK" Value="https://github.com/AprilNEA/OpenLogi" />
   </Package>
 </Wix>

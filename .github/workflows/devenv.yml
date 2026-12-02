@@ -1,14 +1,10 @@
 name: devenv CI
 
+# Manual only. These jobs target the upstream project's Namespace runners, which
+# this fork does not have, so nothing here starts on a push, a pull request or a
+# schedule. `cargo xtask ci` runs the same jobs locally.
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - ".envrc"
-      - "devenv.nix"
-      - "devenv.yaml"
-      - "devenv.lock"
-      - ".github/workflows/devenv.yml"
 
 permissions:
   contents: read

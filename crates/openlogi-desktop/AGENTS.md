@@ -35,14 +35,14 @@ Two more things this crate is not:
 | Path | What lives there |
 |---|---|
 | `main.rs` | Process bootstrap **only** — logging, single-instance guard, config, locale, the IPC client, then `gpui::run`. It also defines the `tr!` macro above the `mod` declarations, which is why every submodule gets `tr!` without an import (textual macro scope). |
-| `runtime.rs` | Everything the app does that isn't a render: one task, one `select!` arm per source that can change long-lived state (agent updates, camera scan, asset commands, finished downloads, `openlogi://` deeplinks). |
+| `runtime.rs` | Everything the app does that isn't a render: one task, one `select!` arm per source that can change long-lived state (agent updates, camera scan, `pulsar://` deeplinks). |
 | `app.rs`, `app/` | The main window's shell — home gallery, device detail, menu bar, status line, deeplink handling. |
-| `windows.rs`, `windows/` | The windows themselves plus the registry that keeps each a singleton. About and Updates are **pages inside Settings**, not windows of their own. |
+| `windows.rs`, `windows/` | The windows themselves plus the registry that keeps each a singleton. About is a **page inside Settings**, not a window of its own. |
 | `features/` | One module per device-feature panel: `mouse`, `pointer`, `keyboard`, `lighting`, `camera`, `action_ring`, `profiles` — plus `binding_editor`, the binding-editor chrome the mouse, keyboard, profile and Actions Ring editors share. |
 | `state.rs`, `state/` | `AppState`, the GPUI global every view reads. Anything two views share belongs here; per-component scratch (hover index, open popover) stays in the owning entity. |
-| `services/` | Infrastructure, not UI: the IPC client, asset resolution and download, device reads, diagnostics, i18n. |
+| `services/` | Infrastructure, not UI: the IPC client, device-asset resolution from disk, device reads, diagnostics, i18n. |
 | `ui/` | Shared components and the hand-painted `Palette` (`theme.rs`). |
-| `platform/` | OS integration — app icon, OS facts, updater. |
+| `platform/` | OS integration — app icon, OS facts, URL-scheme registration, the permission guide. |
 | `app_assets.rs` | The GPUI asset source, composed in order: embedded logo → `openlogi-ui`'s `action-icons/` → gpui-component's bundled lucide set. A new icon path that resolves nowhere renders blank rather than failing to build. |
 
 Panel selection and settings writes follow `.agents/rules/gui.md`.
@@ -50,7 +50,7 @@ Panel selection and settings writes follow `.agents/rules/gui.md`.
 ## Running and verifying
 
 - `cargo run -p openlogi-desktop` — a cargo runner wraps the build into
-  `target/dev/OpenLogi.app` with the identity, helpers and plist tables
+  `target/dev/Pulsar.app` with the identity, helpers and plist tables
   packaging uses. **`cargo build` does not refresh that bundle**, and a second
   instance exits on the singleton lock: quit the running app and re-`run` before
   judging a UI change "not applied".

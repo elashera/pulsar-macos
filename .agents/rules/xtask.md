@@ -1,7 +1,6 @@
 ---
 paths:
   - "packaging/**"
-  - ".github/scripts/**"
 ---
 
 # Packaging inputs feed `cargo xtask`

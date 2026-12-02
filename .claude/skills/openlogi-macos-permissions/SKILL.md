@@ -166,9 +166,9 @@ every grant on that machine is being ignored.
    spawn result is checked — a silently failed `disclaim` leaves the agent
    running under the GUI's identity, which is invisible until a user reports it.
 3. **TCC matches the full designated requirement.** A bundle-identifier or
-   signing-identity change can invalidate every existing grant. The
-   `Verify production bundle identities` step in `.github/workflows/build.yml`
-   is load-bearing; do not weaken it.
+   signing-identity change can invalidate every existing grant. The identity
+   read-back in `xtask/src/commands/macos/bundle/identity.rs` (`verify`) is
+   load-bearing; do not weaken it.
 4. **Sign inside-out.** The helper needs its own stable designated requirement
    so its grant survives updates; `--deep` cannot give it one. See
    `xtask/src/commands/macos/bundle/signing.rs`.

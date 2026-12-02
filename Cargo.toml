@@ -28,6 +28,10 @@ members = [
 # built it alone. Keep that: without this, a virtual workspace defaults to every
 # member, dragging GPUI's Metal shader toolchain into the simplest build there is.
 default-members = ["crates/openlogi"]
+# Vendored third-party crates (see vendor/README.md). Path deps inside the
+# workspace root become members automatically; excluding them keeps them out of
+# the shared lint table, `cargo fmt --all` and `cargo clippy --workspace`.
+exclude = ["vendor/appicon", "vendor/gpui-tcc"]
 
 [workspace.package]
 version = "0.9.0"
@@ -39,8 +43,8 @@ edition = "2024"
 # CI matrix keeps the number honest for `cargo install`.
 rust-version = "1.99"
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/AprilNEA/OpenLogi"
-authors = ["AprilNEA <dev@aprilnea.me>"]
+repository = "https://github.com/elashera/pulsar-macos"
+authors = ["Pulsar contributors", "AprilNEA <dev@aprilnea.me>"]
 description = "Lightweight, local-first alternative to Logitech Options+ for HID++ devices"
 
 [workspace.dependencies]
@@ -60,7 +64,6 @@ futures-lite = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 toml = "0.8"
-ureq = { version = "3", default-features = false, features = ["rustls", "platform-verifier", "json"] }
 sha2 = "0.10"
 atomic-write-file = "0.3.0"
 backon = { version = "1.6", default-features = false, features = ["std", "std-blocking-sleep"] }

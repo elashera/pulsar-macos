@@ -17,13 +17,6 @@ use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, percent_decode_str, utf8_perc
 
 use crate::device_order::PhysicalDeviceKey;
 
-/// The Pulsar GitHub repository.
-pub const REPO_URL: &str = "about:blank";
-/// The README, used as the in-app "Help" link.
-pub const HELP_URL: &str = "about:blank";
-/// The "latest release" page.
-pub const RELEASES_URL: &str = "about:blank";
-
 /// The application identifier: the Wayland xdg-toplevel `app_id` (and X11
 /// `WM_CLASS`) the GUI advertises, the root of the macOS bundle-id family
 /// (`org.pulsar.agent`, `org.pulsar.app-dev`), and the value the Linux
@@ -263,12 +256,6 @@ fn ends_with_ignore_ascii_case(haystack: &str, suffix: &str) -> bool {
             .is_some_and(|tail| tail.eq_ignore_ascii_case(suffix))
 }
 
-/// The release page for a specific version tag (e.g. the running build).
-#[must_use]
-pub fn release_tag_url(version: &str) -> String {
-    format!("{REPO_URL}/releases/tag/v{version}")
-}
-
 /// A GUI action the agent's tray (or any external caller) requests by opening
 /// a `pulsar://<name>` URL, or `pulsar://<name>/<argument>` for a command
 /// that names its target. macOS delivers it to the running GUI via an Apple
@@ -285,9 +272,6 @@ pub enum DeeplinkCommand {
     OpenSettings,
     /// Open Settings on the About page.
     OpenAbout,
-    /// Run a manual update check and open Settings on the Updates page, where
-    /// its status is rendered.
-    CheckForUpdates,
     /// Quit the GUI.
     Quit,
     /// Open one device's detail page. A GUI launched by the link opens it once
@@ -352,7 +336,6 @@ impl DeeplinkCommand {
             Self::Show => ("show", None),
             Self::OpenSettings => ("open-settings", None),
             Self::OpenAbout => ("open-about", None),
-            Self::CheckForUpdates => ("check-for-updates", None),
             Self::Quit => ("quit", None),
             Self::OpenDevice(device) => ("open-device", Some(device.as_str())),
             Self::AddDevice => ("add-device", None),
@@ -370,7 +353,6 @@ impl DeeplinkCommand {
             ("show", _) => Self::Show,
             ("open-settings", _) => Self::OpenSettings,
             ("open-about", _) => Self::OpenAbout,
-            ("check-for-updates", _) => Self::CheckForUpdates,
             ("quit", _) => Self::Quit,
             ("open-device", Some(key)) => {
                 Self::OpenDevice(DeviceLink::new(PhysicalDeviceKey::parse(&key)?)?)
@@ -442,7 +424,6 @@ mod tests {
             DeeplinkCommand::Show,
             DeeplinkCommand::OpenSettings,
             DeeplinkCommand::OpenAbout,
-            DeeplinkCommand::CheckForUpdates,
             DeeplinkCommand::Quit,
             DeeplinkCommand::AddDevice,
             DeeplinkCommand::OpenFlow,

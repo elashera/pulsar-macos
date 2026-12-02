@@ -71,16 +71,15 @@ external [`axwatch`](https://crates.io/crates/axwatch) crate
 (`CFNotificationCenter` there, not here); `openlogi-hook`'s `grant::ProbeCue`
 and `openlogi-agent-core`'s grant watchers only consume its wakes. The System
 Settings drag guide for the agent's Accessibility and Input Monitoring grants
-lives in the external [`gpui-tcc`](https://github.com/AprilNEA/gpui-tcc) crate
+lives in the vendored [`gpui-tcc`](../../vendor/gpui-tcc) crate
 (the `NSWorkspace` icon and frontmost-app reads, the
 `CGWindowListCopyWindowInfo` lookup of the System Settings window, and the
 overlay `NSWindow` level and `NSVisualEffectView` material are there, not
 here); `openlogi-desktop/src/platform/permission_guide.rs` only decides when
 to present it and which agent bundle it holds.
 
-The rest of `openlogi-desktop/src/platform/` (`updater.rs`, on `gpui_updater`,
-and `permission_guide.rs`, on `gpui_tcc`) carries **no** ObjC FFI — don't add
-any. Neither do `openlogi-core`'s `single_instance.rs` (fs4 lock) or
+The rest of `openlogi-desktop/src/platform/` (`permission_guide.rs`, on
+`gpui_tcc`) carries **no** ObjC FFI — don't add any. Neither do `openlogi-core`'s `single_instance.rs` (fs4 lock) or
 `openlogi-agent`'s `autostart/macos.rs` (legacy-plist cleanup via `std::fs`).
 
 ## Ownership: `Retained<T>`, never raw `id`

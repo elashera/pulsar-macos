@@ -43,7 +43,7 @@ use std::path::Path;
 use serde::Deserialize;
 
 use crate::error::AssetError;
-use crate::http;
+use crate::files;
 
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 pub struct Metadata {
@@ -134,7 +134,7 @@ pub struct Direction {
 impl Metadata {
     /// Load and parse a metadata JSON file from disk.
     pub fn load_from(path: &Path) -> Result<Self, AssetError> {
-        http::load_json(path)
+        files::load_json(path)
     }
 
     /// Image dimensions (use the `device_image` entry — both entries

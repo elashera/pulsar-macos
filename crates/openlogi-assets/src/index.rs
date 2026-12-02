@@ -1,4 +1,4 @@
-//! Parses the `index.json` shared by OpenLogi's asset mirrors.
+//! Parses the `index.json` at the root of an asset directory.
 //!
 //! Schema mirrors the file the assets repo's `stage_assets.py` emits:
 //!
@@ -31,7 +31,7 @@ use std::path::Path;
 use serde::Deserialize;
 
 use crate::error::AssetError;
-use crate::http;
+use crate::files;
 
 /// Filename of the registry at the asset host's root, and of its cached
 /// copy in every asset root on disk.
@@ -111,7 +111,7 @@ impl DeviceEntry {
             .find(|name| self.files.iter().any(|f| f.name == *name))
     }
 
-    /// Baseline files both syncs fetch per depot: hotspot metadata (either
+    /// Baseline files of a depot: hotspot metadata (either
     /// schema), the manifest, and the hero render (either schema). A slot
     /// the depot doesn't ship is skipped — a camera/receiver depot with no
     /// metadata or render contributes just the manifest, if even that.
@@ -130,7 +130,7 @@ impl DeviceEntry {
 impl Index {
     /// Load and parse an `index.json` from disk.
     pub fn load_from(path: &Path) -> Result<Self, AssetError> {
-        http::load_json(path)
+        files::load_json(path)
     }
 
     /// Find the depot one of whose model ids matches `model_id` exactly.

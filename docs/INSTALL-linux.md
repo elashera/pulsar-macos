@@ -1,9 +1,12 @@
-# Installing OpenLogi on Linux
+# Running OpenLogi on Linux
 
 > [!NOTE]
 > Linux support is in active development. HID++ device enumeration supports
 > **Logi Bolt** (USB PID `0xC548`) and **Logi Unifying** (PID `0xC52B` and
 > others) receivers, as well as Bluetooth-direct devices.
+
+There are no published packages: every route below builds from a checkout of
+this repository.
 
 ## Prerequisites
 
@@ -12,91 +15,39 @@
 - A kernel with `hidraw` and `uinput` module support (standard on all major
   distros).
 - `systemd` + `udev` (standard on Ubuntu, Fedora, Arch, Debian, openSUSE, …).
-- GLIBC 2.35 or newer for the pre-built packages (Ubuntu 22.04 baseline).
-- `minisign`, installed through your distribution's package manager, for
-  authenticating release packages.
+- The build toolchain and system libraries listed in
+  [DEVELOPMENT.md](DEVELOPMENT.md#toolchain).
 
-## Install a release package
+## Build from source
 
-Install `minisign` through your distribution, then run the installer as your
-normal user (not with `sudo`):
+From the repository root, with the stable Rust toolchain:
 
 ```sh
-curl -fsSL https://github.com/AprilNEA/OpenLogi/releases/latest/download/install.sh | sh
+cargo build --release \
+  -p openlogi -p openlogi-desktop -p openlogi-overlay -p openlogi-agent
 ```
 
-The script resolves the latest GitHub release, detects `x86_64`/`aarch64` and
-apt, dnf, yum, zypper, rpm, or pacman, then downloads the exact matching
-`.deb`, `.rpm`, or `.pkg.tar.zst`. It authenticates that package's detached
-signature against the minisign public key embedded in the script, verifies the
-package's one entry in the release `SHA256SUMS`, and only then runs the
-package-manager command with `sudo`. nFPM's package scripts reload udev and the
-desktop/icon caches. The installer refuses to run as root.
+Four production executables land in `target/release/`:
 
-### Review the installer first
+| Binary | Role |
+|---|---|
+| `openlogi` | CLI — inventory, diagnostics |
+| `openlogi-desktop` | Desktop GUI |
+| `openlogi-overlay` | Actions Ring overlay helper |
+| `openlogi-agent` | Background agent — HID++ loop, input hook |
 
-The one-line command trusts the `install.sh` attached to the release. To read
-and verify the script before it runs, download it with its signature instead:
+Run them from there, then install the [udev rules](#device-access-udev-rules)
+and, if you want the agent at login, turn on
+[autostart](#autostart-launch-at-login).
 
-```sh
-base=https://github.com/AprilNEA/OpenLogi/releases/latest/download
-curl --proto '=https' --tlsv1.2 -fsSLO "$base/install.sh"
-curl --proto '=https' --tlsv1.2 -fsSLO "$base/install.sh.minisig"
-minisign -Vm install.sh -P RWRRkFtw+rqkvTlCTGKUszSE5dX9CK1teaQD45jO4P9rYlWLO4/nHVUF
-less install.sh
-sh install.sh
-```
+## Build a package
 
-The public key is the same one the script embeds for package signatures.
-
-Useful options:
-
-```sh
-# Pin a release (an optional leading v is accepted):
-sh install.sh --version "$VERSION"
-
-# Pass options through the one-line command with `sh -s --`:
-curl -fsSL https://github.com/AprilNEA/OpenLogi/releases/latest/download/install.sh | sh -s -- --dry-run
-
-# Override detection, verify without installing, or leave the agent stopped:
-sh install.sh --package-manager zypper
-sh install.sh --dry-run
-sh install.sh --no-start
-```
-
-The installer enables and starts `openlogi-agent.service` for the current user
-when systemd is available; failure to reach the user service manager does not
-roll back an otherwise successful package installation.
-
-## Arch Linux (AUR)
-
-The [`openlogi`](https://aur.archlinux.org/packages/openlogi) AUR package
-builds the tagged release from source and installs the binaries, the desktop
-entry, the udev rules, and the agent's user service. Install it with an AUR
-helper:
-
-```sh
-yay -S openlogi    # or: paru -S openlogi
-```
-
-Or build it by hand:
-
-```sh
-git clone https://aur.archlinux.org/openlogi.git
-cd openlogi
-makepkg -si
-```
-
-Then reload the udev rules and start the agent for your user:
-
-```sh
-sudo udevadm control --reload && sudo udevadm trigger
-systemctl --user enable --now openlogi-agent.service
-```
-
-The package is community-maintained and follows each stable release. The
-signed `.pkg.tar.zst` from the installer above is the alternative when you
-don't want to compile.
+`cargo run -p xtask -- linux package` builds the binaries and writes a `.deb`,
+`.rpm`, and `.pkg.tar.zst` to `target/release/`; see
+[DEVELOPMENT.md](DEVELOPMENT.md#packaging-linux-deb--rpm--pkgtarzst). Install
+the one for your distribution with its package manager. The package installs
+the binaries, the udev rules, the agent's systemd user unit, the desktop entry,
+and the icon, and its scripts reload udev and the desktop/icon caches.
 
 ## NixOS
 
@@ -104,13 +55,13 @@ The Flake in the repository's `packaging/` directory provides a package and a
 NixOS module for x86_64 and aarch64 Linux. Importing the module is preferred
 over adding the package to `environment.systemPackages` by itself: the module
 also registers the udev rules required for device access and manages the
-agent's user service.
+agent's user service. Point the input at your checkout:
 
 ```nix
 {
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
   inputs.openlogi = {
-    url = "github:AprilNEA/OpenLogi?dir=packaging";
+    url = "path:/path/to/checkout/packaging";
     inputs.nixpkgs.follows = "nixpkgs";
   };
 
@@ -136,28 +87,16 @@ Set `programs.openlogi.launchAtLogin = false` to install the package and udev
 rules without automatically starting the agent. It remains available as
 `systemctl --user start openlogi-agent.service`.
 
-For a build without installing the module:
+For a build without installing the module, from the repository root:
 
 ```sh
-nix build 'github:AprilNEA/OpenLogi?dir=packaging#openlogi'
+nix build ./packaging#openlogi
 ```
-
-Earlier versions of this guide used `github:AprilNEA/OpenLogi` without
-`?dir=packaging`. That URL now points to a deprecated alias: it needs Nix 2.26
-or newer, prints a warning on every evaluation, and will be removed in a later
-release. Add `?dir=packaging` to the input URL to move off it.
 
 ## Flatpak
 
-Each release carries a `.flatpak` bundle for `amd64` and `arm64`, on the
-[releases page](https://github.com/AprilNEA/OpenLogi/releases/latest):
-
-```sh
-flatpak install --user ./openlogi-*.flatpak
-```
-
-It is a one-time install. There is no remote behind a bundle, so `flatpak
-update` has nothing to check and a new version means downloading the next one.
+`packaging/linux/flatpak/org.openlogi.OpenLogi.yml` builds and installs a
+Flatpak from the checkout; the command is in the manifest's header.
 
 > [!IMPORTANT]
 > A Flatpak cannot write to `/etc`, so the udev rules have to be installed on
@@ -166,8 +105,7 @@ update` has nothing to check and a new version means downloading the next one.
 > `/dev/input/event*`, but the kernel still refuses your user access to them,
 > so the app opens to an empty device list.
 
-The same rules the packages install ship inside the app, so this needs no
-checkout and no extra download:
+The same rules the packages install ship inside the app:
 
 ```sh
 flatpak run --command=cat org.openlogi.OpenLogi \
@@ -192,29 +130,6 @@ flatpak kill org.openlogi.OpenLogi
 
 Then launch it again. There is no user service to enable — unlike the packages,
 the application launches its own agent.
-
-## Build from source
-
-Pre-built `.deb` and `.rpm` packages are available on the
-[releases page](https://github.com/AprilNEA/OpenLogi/releases/latest) — see
-the main [README](../README.md#linux) for the package-based install. To build
-from source instead, use the stable Rust toolchain:
-
-```sh
-git clone https://github.com/AprilNEA/OpenLogi
-cd OpenLogi
-cargo build --release \
-  -p openlogi -p openlogi-desktop -p openlogi-overlay -p openlogi-agent
-```
-
-Four production executables land in `target/release/`:
-
-| Binary | Role |
-|---|---|
-| `openlogi` | CLI — inventory, diagnostics, asset sync |
-| `openlogi-desktop` | Desktop GUI |
-| `openlogi-overlay` | Actions Ring overlay helper |
-| `openlogi-agent` | Background agent — HID++ loop, input hook |
 
 ## Device access: udev rules
 
@@ -278,28 +193,6 @@ then add your user to the `input` group:
 ```sh
 sudo usermod -aG input "$USER"
 # Re-login for the group change to take effect.
-```
-
-## Install from source with the script
-
-From a repository checkout, `--from-source` copies the four local
-`target/release` binaries, udev rules, systemd unit, desktop entry, and icon to
-system paths, then reloads udev and desktop/icon caches. The script requests
-`sudo` only for system files and lifecycle commands; do not run the whole
-installer with `sudo`. `--prefix` applies only to this mode.
-
-```sh
-# From the repo root, after building:
-packaging/linux/install.sh --from-source
-# Or to a custom prefix (e.g. /usr):
-packaging/linux/install.sh --from-source --prefix=/usr
-```
-
-To remove a source installation (release packages should be removed through
-their package manager):
-
-```sh
-packaging/linux/uninstall.sh
 ```
 
 ## Autostart (launch at login)

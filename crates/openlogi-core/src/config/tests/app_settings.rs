@@ -1,7 +1,6 @@
-//! The `[app]` block: defaults, opt-ins, scale, gallery layout and asset source.
+//! The `[app]` block: defaults, opt-ins, scale, gallery layout and retired keys.
 
 use super::*;
-use crate::update_feed::UpdateChannel;
 
 #[test]
 fn mouse_profile_target_defaults_for_old_configs_and_roundtrips() {
@@ -126,36 +125,38 @@ fn device_view_mode_roundtrips_and_defaults_to_grid() {
     );
 }
 
+/// A file written by a build that still had update checks and image
+/// downloads carries their keys. It must load, and the next save drops them.
 #[test]
-fn asset_source_preference_roundtrips() {
-    let mut cfg = Config::default();
-    cfg.app_settings.asset_source = AssetSourcePreference::OpenLogi;
-
-    let body = toml::to_string_pretty(&cfg).expect("serialize");
-    let parsed = write_and_read(&cfg);
-
-    assert!(body.contains("asset_source = \"openlogi\""));
-    assert_eq!(
-        parsed.app_settings.asset_source,
-        AssetSourcePreference::OpenLogi
-    );
-}
-
-#[test]
-fn config_without_asset_source_keeps_automatic_selection() {
+fn retired_update_and_asset_keys_load_and_are_not_written_back() {
     let parsed: Config = toml::from_str(
-        r"
-            schema_version = 3
+        r#"
+            schema_version = 9
             [app_settings]
+            check_for_updates = true
+            auto_install_updates = true
+            update_prompt_seen = true
+            update_channel = "beta"
             auto_download_assets = false
-        ",
+            asset_source = "openlogi"
+            launch_at_login = false
+        "#,
     )
-    .expect("config predating the asset-source setting loads");
+    .expect("a config holding the retired keys loads");
+    assert!(!parsed.app_settings.launch_at_login);
 
-    assert_eq!(
-        parsed.app_settings.asset_source,
-        AssetSourcePreference::Automatic
-    );
+    let body = toml::to_string_pretty(&parsed).expect("serialize");
+    for key in [
+        "check_for_updates",
+        "auto_install_updates",
+        "update_prompt_seen",
+        "update_channel",
+        "auto_download_assets",
+        "asset_source",
+    ] {
+        assert!(!body.contains(key), "{key} was written back:\n{body}");
+    }
+    assert_eq!(write_and_read(&parsed).app_settings, parsed.app_settings);
 }
 
 #[test]
@@ -213,49 +214,4 @@ fn desktop_switches_slide_unless_turned_off() {
     let mut cfg = Config::default();
     cfg.app_settings.animate_desktop_switch = false;
     assert!(!write_and_read(&cfg).app_settings.animate_desktop_switch);
-}
-
-#[test]
-fn a_config_without_an_update_channel_writes_back_unchanged() {
-    let mut cfg = Config::default();
-    cfg.app_settings.check_for_updates = true;
-    let body = toml::to_string_pretty(&cfg).expect("serialize");
-    assert!(!body.contains("update_channel"), "{body}");
-
-    let parsed: Config = toml::from_str(&body).expect("config predating the channel loads");
-    assert_eq!(parsed.app_settings.update_channel, None);
-    assert_eq!(toml::to_string_pretty(&parsed).expect("serialize"), body);
-}
-
-#[test]
-fn a_picked_update_channel_roundtrips() {
-    for (channel, spelling) in [
-        (UpdateChannel::Stable, "stable"),
-        (UpdateChannel::Beta, "beta"),
-    ] {
-        let mut cfg = Config::default();
-        cfg.app_settings.update_channel = Some(channel);
-        let body = toml::to_string_pretty(&cfg).expect("serialize");
-        assert!(
-            body.contains(&format!("update_channel = \"{spelling}\"")),
-            "{body}"
-        );
-        assert_eq!(
-            write_and_read(&cfg).app_settings.update_channel,
-            Some(channel)
-        );
-    }
-}
-
-#[test]
-fn an_unknown_update_channel_is_rejected() {
-    let error = toml::from_str::<Config>(
-        r#"
-            schema_version = 9
-            [app_settings]
-            update_channel = "nightly"
-        "#,
-    )
-    .expect_err("an unknown channel must not load as another one");
-    assert!(error.to_string().contains("nightly"), "{error}");
 }

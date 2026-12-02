@@ -3,9 +3,7 @@
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 use super::Axis;
 #[cfg(target_os = "linux")]
-use super::{
-    ActiveTheme, ButtonVariants, ClipboardItem, Context, FluentBuilder, Hsla, IntoElement,
-};
+use super::{ActiveTheme, ButtonVariants, ClipboardItem, Context, FluentBuilder, Hsla};
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 use super::{
     App, ParentElement, PermissionStatus, SettingField, SettingGroup, SettingItem, SharedString,
@@ -110,17 +108,6 @@ pub(super) fn permissions_page(view: Entity<SettingsView>, has_camera: bool) -> 
     page
 }
 
-/// Where a Linux user finds the manual fix for missing device access: install
-/// the udev rules, reload them, and reconnect the device.
-#[cfg(target_os = "linux")]
-const DEVICE_ACCESS_GUIDE_URL: &str =
-    "https://openlogi.org/docs/troubleshooting#udev-rules-do-not-grant-mouse-input-access";
-
-/// The same fix from inside a Flatpak, which has to run on the host.
-#[cfg(target_os = "linux")]
-const FLATPAK_GUIDE_URL: &str =
-    "https://openlogi.org/docs/troubleshooting#a-flatpak-install-shows-no-devices";
-
 /// The Linux "Grant access…" run: the udev rules installed through pkexec.
 #[cfg(target_os = "linux")]
 #[derive(Default)]
@@ -187,12 +174,10 @@ fn input_device_access_field(view: &Entity<SettingsView>, cx: &App) -> gpui::Div
             );
         }
         PermissionStatus::Unknown => {
-            return field
-                .child(caption(
-                    tr!("permissions.linux_input_access_unknown_description"),
-                    pal.text_muted,
-                ))
-                .child(h_flex().child(guide_button(DEVICE_ACCESS_GUIDE_URL)));
+            return field.child(caption(
+                tr!("permissions.linux_input_access_unknown_description"),
+                pal.text_muted,
+            ));
         }
         PermissionStatus::Denied => {}
     }
@@ -202,18 +187,15 @@ fn input_device_access_field(view: &Entity<SettingsView>, cx: &App) -> gpui::Div
     ));
     field.child(match permissions::udev::rules_manager() {
         Some(RulesManager::Flatpak) => flatpak_remedy(cx),
-        Some(RulesManager::NixOs) => gpui_kit::component::v_flex()
-            .gap_2()
-            .child(caption(
-                tr!("permissions.linux_input_access_nixos"),
-                pal.text_muted,
-            ))
-            .child(h_flex().child(guide_button(DEVICE_ACCESS_GUIDE_URL))),
+        Some(RulesManager::NixOs) => gpui_kit::component::v_flex().gap_2().child(caption(
+            tr!("permissions.linux_input_access_nixos"),
+            pal.text_muted,
+        )),
         None => grant_remedy(view, grant, cx),
     })
 }
 
-/// "Grant access…" beside the guide, and what the last run reported.
+/// "Grant access…", and what the last run reported.
 #[cfg(target_os = "linux")]
 fn grant_remedy(view: &Entity<SettingsView>, grant: &InputAccessGrant, cx: &App) -> gpui::Div {
     let view = view.clone();
@@ -221,21 +203,18 @@ fn grant_remedy(view: &Entity<SettingsView>, grant: &InputAccessGrant, cx: &App)
     gpui_kit::component::v_flex()
         .gap_2()
         .child(
-            h_flex()
-                .gap_2()
-                .child(
-                    control_button("perm-input-device-grant")
-                        .primary()
-                        // A loading button draws its spinner in the icon
-                        // slot, so it needs one while running.
-                        .when(running, |button| button.icon(IconName::LoaderCircle))
-                        .label(tr!("permissions.linux_grant_access"))
-                        .loading(running)
-                        .on_click(move |_, _, cx| {
-                            view.update(cx, SettingsView::grant_input_device_access);
-                        }),
-                )
-                .child(guide_button(DEVICE_ACCESS_GUIDE_URL)),
+            h_flex().child(
+                control_button("perm-input-device-grant")
+                    .primary()
+                    // A loading button draws its spinner in the icon
+                    // slot, so it needs one while running.
+                    .when(running, |button| button.icon(IconName::LoaderCircle))
+                    .label(tr!("permissions.linux_grant_access"))
+                    .loading(running)
+                    .on_click(move |_, _, cx| {
+                        view.update(cx, SettingsView::grant_input_device_access);
+                    }),
+            ),
         )
         .when_some(grant_message(grant, cx), |remedy, (text, color)| {
             remedy.child(caption(text, color))
@@ -269,21 +248,16 @@ fn flatpak_remedy(cx: &App) -> gpui::Div {
                     .child(command),
             )
         })
-        .child(
-            h_flex()
-                .gap_2()
-                .when_some(command, |row, command| {
-                    row.child(
-                        control_button("perm-input-device-copy")
-                            .outline()
-                            .label(tr!("common.copy"))
-                            .on_click(move |_, _, cx| {
-                                cx.write_to_clipboard(ClipboardItem::new_string(command.clone()));
-                            }),
-                    )
-                })
-                .child(guide_button(FLATPAK_GUIDE_URL)),
-        )
+        .child(h_flex().when_some(command, |row, command| {
+            row.child(
+                control_button("perm-input-device-copy")
+                    .outline()
+                    .label(tr!("common.copy"))
+                    .on_click(move |_, _, cx| {
+                        cx.write_to_clipboard(ClipboardItem::new_string(command.clone()));
+                    }),
+            )
+        }))
 }
 
 /// What the last "Grant access…" run reports while access is still denied,
@@ -313,15 +287,6 @@ fn grant_message(grant: &InputAccessGrant, cx: &App) -> Option<(SharedString, Hs
 #[cfg(target_os = "linux")]
 fn caption(text: SharedString, color: Hsla) -> gpui::Div {
     div().text_caption().text_color(color).child(text)
-}
-
-/// "View guide": the troubleshooting page for doing the fix by hand.
-#[cfg(target_os = "linux")]
-fn guide_button(url: &'static str) -> impl IntoElement {
-    control_button("perm-input-device-guide")
-        .outline()
-        .label(tr!("permissions.linux_input_access_guide"))
-        .on_click(move |_, _, cx| cx.open_url(url))
 }
 
 #[cfg(target_os = "macos")]

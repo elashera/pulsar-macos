@@ -1,7 +1,7 @@
 //! Restart the agent when its on-disk executable is replaced — and stop it when
 //! that executable goes away for good.
 //!
-//! An app update (Homebrew cask, the in-app updater, a dev rebuild) swaps the
+//! An app update (a reinstall, a dev rebuild) swaps the
 //! bundle on disk while the old agent keeps running. launchd only restarts the
 //! process when it *exits*, so nothing would pick up the new binary until the
 //! next login — and a GUI launched from the new bundle refuses the old agent's

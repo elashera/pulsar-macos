@@ -1,13 +1,12 @@
 # Usage (CLI)
 
-The `openlogi` command-line tool. For install and configuration, see the
-[README](../README.md).
+The `openlogi` command-line tool. To build it, see the [README](../README.md);
+for the config file, see [CONFIGURATION.md](CONFIGURATION.md).
 
 For the desktop app's Add Device flow, see [wireless pairing](PAIRING.md).
 
 ```sh
 openlogi list                 # paired devices: slot, codename, kind, online, battery
-openlogi assets sync          # pre-fetch device renders from the fastest available mirror
 openlogi diag features        # dump every HID++ feature the active device reports
 openlogi diag controls        # dump reprogrammable controls and capability flags
 openlogi diag hidpp --feature 0x1b05 --call 0   # call one HID++ 2.0 feature function with raw parameters
@@ -254,15 +253,3 @@ Stable error codes: `agent_unavailable`, `handshake_failed`, `version_mismatch`,
 `config_error`, `config_conflict`, `config_busy`, `config_save_failed`,
 `config_reload_failed`, and `config_reload_unknown`. A protocol mismatch requires matching
 OpenLogi CLI and agent builds; it never triggers direct-hardware fallback.
-
-## Asset synchronization
-
-Asset synchronization probes `assets.openlogi.org`, the Cloudflare Pages alias
-of the `0.1` asset release line, and the newest `0.1.x` npm release on jsDelivr
-concurrently. The first mirror with a valid catalog supplies every file for that
-synchronization run. On jsDelivr, OpenLogi also asks `data.jsdelivr.com` for the
-newest release and waits at most one second for the answer. With the answer,
-jsDelivr trails a new asset release by up to about an hour; without it, by up
-to 12 hours.
-Set `OPENLOGI_ASSETS` or pass `openlogi assets sync --base <URL>` to use one
-uniform asset origin instead of automatic mirror selection.

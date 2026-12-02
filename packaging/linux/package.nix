@@ -28,7 +28,6 @@
   rustPlatform,
   fetchgit,
   src,
-  git,
   pkg-config,
   patchelf,
   versionCheckHook,
@@ -62,6 +61,8 @@ let
       # xtask's packaged-bins test include_str!s this; omitting it fails
       # `cargo test --workspace` inside the Nix sandbox.
       (src + "/packaging/linux/nfpm.yaml")
+      # The two crates the desktop app and xtask take as path dependencies.
+      (src + "/vendor")
       (src + "/xtask")
     ];
   };
@@ -110,8 +111,6 @@ rustPlatform.buildRustPackage {
     # Obtain new values from the error message of a failing build, or with
     # `nix-prefetch-git <url> --rev <rev>`.
     outputHashes = {
-      "appicon-0.1.0" = "sha256-XY8NS2qrpPbUXZ3xCPGjZbbT0tSVpapbcTbgA2H5+/I=";
-      "gpui-tcc-0.1.1" = "sha256-UvEzrdEkW1G59WmQcBdFWmiYbPUiVC2vSkjIyuYCuco=";
       "gpui-kit-0.8.1" = gpuiComponentHash;
     };
   };
@@ -123,11 +122,6 @@ rustPlatform.buildRustPackage {
     patchelf
     rustPlatform.bindgenHook # `media` (a gpui dep) runs bindgen — needs libclang
   ];
-
-  # The xtask release tests exercise version-bump checkout against throwaway
-  # repositories they `git init` themselves, so the sandboxed `cargo test`
-  # needs a git binary even though the build does not.
-  nativeCheckInputs = [ git ];
 
   # Only libraries whose *-sys crates appear in Cargo.lock. TLS is rustls and
   # evdev/hidraw are opened directly. Runtime-selected graphics libraries also
@@ -221,7 +215,6 @@ rustPlatform.buildRustPackage {
 
   meta = {
     description = "Local-first companion for Logitech HID++ peripherals";
-    homepage = "https://github.com/AprilNEA/OpenLogi";
     license = with lib.licenses; [
       mit
       asl20

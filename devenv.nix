@@ -143,42 +143,12 @@ in
         cargo run -p xtask -- ci
       '';
     };
-    "openlogi:i18n-upload" = {
-      description = "Upload en.toml sources and per-language translations to Crowdin.";
-      exec = ''
-        set -e
-        ${pkgs.crowdin-cli}/bin/crowdin upload sources --config .config/crowdin.yml
-        ${pkgs.crowdin-cli}/bin/crowdin upload translations --config .config/crowdin.yml
-      '';
-    };
-    "openlogi:i18n-download" = {
-      description = "Download Crowdin translations, merge into complete catalogs, run i18n tests.";
-      exec = ''
-        set -e
-        ${requireXcodeMetal}
-        ${pkgs.python3}/bin/python3 .github/scripts/i18n/merge_crowdin_download.py --self-test
-        before="$(mktemp -d)"
-        trap 'rm -rf "$before"' EXIT
-        cp crates/openlogi-ui/locales/*.toml "$before/"
-        ${pkgs.crowdin-cli}/bin/crowdin download --config .config/crowdin.yml \
-          --skip-untranslated-strings
-        ${pkgs.python3}/bin/python3 .github/scripts/i18n/merge_crowdin_download.py \
-          --before "$before" \
-          --locales crates/openlogi-ui/locales \
-          --en crates/openlogi-ui/locales/en.toml
-        cargo test -p openlogi-desktop i18n
-      '';
-    };
     "openlogi:check-windows" = {
       description = "Lint the Windows code paths locally (check-only cross lint).";
       # The crate list, the `cargo-clippy` vs `cargo clippy` trap, and why this
       # is not CI's `clippy (windows)` job all live in one place now:
       # `WINDOWS_LINT_CRATES` in xtask/src/commands/ci/jobs.rs.
       exec = "cargo run -p xtask -- ci clippy-windows";
-    };
-    "openlogi:assets" = {
-      description = "Sync device assets.";
-      exec = "cargo run -p openlogi --release -- assets sync";
     };
     "openlogi:bundle" = {
       description = "Build OpenLogi.app.";

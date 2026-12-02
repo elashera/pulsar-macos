@@ -16,10 +16,8 @@ use crate::support::manifest::workspace_package;
 /// cross-compile.
 ///
 /// `clippy --target` is check-only (no linker needed), but a C-compiling build
-/// dependency does need a cross C toolchain: `openlogi-{assets,cli}` and the
-/// root `openlogi` pull ureq → ring, whose `curve25519.c` cannot cross-compile
-/// from macOS without mingw. They have no Windows-specific code, so this is the
-/// ring-free agent/leaf subset; CI covers the rest natively. The GUI crates are
+/// dependency does need a cross C toolchain, and `ring` (`curve25519.c`) cannot
+/// cross-compile from macOS without mingw. This is the agent/leaf subset; CI covers the rest natively. The GUI crates are
 /// out because GPUI has no Windows backend.
 ///
 /// A crate missing here is a crate whose Windows paths nothing checks until CI
@@ -143,10 +141,6 @@ pub(super) fn plan(job: Job, sh: &Shell, host: Host) -> Result<Plan> {
         )),
         Job::Typos => Ok(typos(job)),
         Job::AstGrep => Ok(ast_grep(job)),
-        Job::PublishClosure => Ok(Plan::run(
-            job,
-            [Step::new("cargo").args(["xtask", "release", "check-publish"])],
-        )),
         Job::Shell => shell(job, sh),
         Job::Clippy => Ok(clippy(job, host)),
         Job::Msrv => msrv(job, sh, host),
@@ -185,19 +179,12 @@ fn typos(job: Job) -> Plan {
 }
 
 /// Scan the whole tree with the single-source-of-truth guards stored with their owners.
-/// Root `sgconfig.yml` registers the rule directories. `ast-grep scan` skips
-/// hidden directories, so `.github` is scanned by name.
+/// Root `sgconfig.yml` registers the rule directories.
 fn ast_grep(job: Job) -> Plan {
     if !command_exists("ast-grep") {
         return Plan::skip(job, "needs ast-grep (included in the devenv shell)");
     }
-    Plan::run(
-        job,
-        [
-            Step::new("ast-grep").args(["scan"]),
-            Step::new("ast-grep").args(["scan", ".github"]),
-        ],
-    )
+    Plan::run(job, [Step::new("ast-grep").args(["scan"])])
 }
 
 /// shellcheck and shfmt over every tracked shell script.

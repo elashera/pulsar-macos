@@ -38,21 +38,15 @@ rust-i18n = "4"
 # The raw, un-negotiated system locale for the diagnostics report; locale
 # *negotiation* lives in openlogi-ui.
 sys-locale = "0.3.2"
-gpui-updater = { package = "gpui-updater-pre", version = "0.2" }
-# Drives updates through the Sparkle.framework `xtask macos package` embeds in
-# the release bundle. Sparkle is loaded at run time, so this builds — and is
-# inert — on every platform and in an unbundled `cargo run`.
-gpui-updater-sparkle = "0.2"
 # Spawns the agent under its own macOS TCC identity (see ipc_client::spawn_agent).
 disclaim = "0.1"
 url = "2.5.8"
 walkdir = "2.5.0"
-opener = { workspace = true }
 derive_more = { version = "2.1.1", default-features = false, features = ["display", "from"] }
 # The user-picked app icon (Settings -> Appearance). Cross-platform: every
 # call is inert off macOS, which is the only OS that can change an installed
 # app's icon after the fact.
-appicon = { git = "https://github.com/AprilNEA/appicon", tag = "v0.1.1" }
+appicon = { path = "../../vendor/appicon" }
 
 [build-dependencies]
 embed-resource = "3.0.9"
@@ -67,7 +61,7 @@ objc2-foundation = { workspace = true, features = ["NSProcessInfo", "NSString", 
 objc2-service-management = { workspace = true, features = ["std", "SMAppService", "SMErrors", "objc2", "objc2-foundation"] }
 # The panel floated over System Settings that the user drags the agent's
 # bundle from: the pane's `+` picker cannot browse into the app bundle.
-gpui-tcc = { git = "https://github.com/AprilNEA/gpui-tcc", tag = "v0.1.1" }
+gpui-tcc = { path = "../../vendor/gpui-tcc" }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 winreg = "0.55"

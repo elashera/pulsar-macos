@@ -9,7 +9,6 @@ use openlogi_core::hid::DeviceRoute;
 use tracing::debug;
 
 use crate::services::assets::AssetResolver;
-use crate::services::assets::sync::{AssetTarget, model_key};
 use crate::services::ipc::{UnpairDevice, UnpairFailure, UnpairIntent};
 use crate::state::devices::{
     DeviceRecord, adopt_transient_record, build_device_list, direct_key_prefix,
@@ -22,31 +21,6 @@ use super::load::Load;
 use super::{AppState, StateEvent};
 
 impl AppState {
-    /// Every known device model that can be resolved to an asset depot.
-    ///
-    /// This reads the UI's merged device list rather than only the latest live
-    /// inventory, so a temporarily incomplete probe can still download art for
-    /// a device restored from its persisted identity.
-    pub(crate) fn asset_models(&self) -> Vec<AssetTarget> {
-        let mut seen = HashSet::new();
-        self.devices
-            .records
-            .iter()
-            .filter_map(|record| {
-                let target = record
-                    .registry_model_id
-                    .clone()
-                    .map(|registry_model_id| AssetTarget::Standalone { registry_model_id })
-                    .or_else(|| {
-                        record.model_info.clone().map(|model| AssetTarget::Hidpp {
-                            model,
-                            codename: record.codename.clone(),
-                        })
-                    })?;
-                seen.insert(model_key(&target)).then_some(target)
-            })
-            .collect()
-    }
     /// Replace the merged device catalog from a fresh inventory snapshot,
     /// preserving the active device by `config_key` when possible. If
     /// the previously-selected device disappeared, the selection falls back

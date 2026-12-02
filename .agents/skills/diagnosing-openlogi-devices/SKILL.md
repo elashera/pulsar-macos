@@ -9,7 +9,7 @@ Find the first failing layer before proposing a permission change or code fix.
 
 ## Establish the observation
 
-1. Record the app/agent/CLI versions, OS, installation source, and active profile.
+1. Record the app/agent/CLI versions, OS, and active profile.
    Record the model and connection type: Bolt, Unifying, Bluetooth-direct, or wired.
    Distinguish an absent receiver from a paired device that is asleep or offline.
 2. Read the existing report and logs before asking for new captures. Record the

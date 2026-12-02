@@ -20,7 +20,6 @@ pub(crate) enum Job {
     Rustfmt,
     Typos,
     AstGrep,
-    PublishClosure,
     Shell,
     Clippy,
     Msrv,
@@ -135,11 +134,6 @@ impl Job {
                 "ast-grep",
                 &["sg", "ssot"],
                 "The single-source-of-truth guards registered in sgconfig.yml: each names the module that owns a decision and fails on its ingredients anywhere else. Needs ast-grep, which the devenv shell provides.",
-            ),
-            Self::PublishClosure => default_spec(
-                "publish closure",
-                &["publish-closure", "publish"],
-                "Every normal/build path dependency of a crates.io package must name a registry version and target another publishable workspace package.",
             ),
             Self::Shell => default_spec(
                 "shell",

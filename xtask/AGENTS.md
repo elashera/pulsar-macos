@@ -17,8 +17,7 @@
   copy called `AppIcon.icon`; it ships with Xcode (not the command line tools)
   and has to be **Xcode 26 or newer**, since that is where Icon Composer
   documents arrived. `OPENLOGI_DEVELOPER_DIR` picks which Xcode every macOS
-  build command runs under — `build.yml` pins it so both native and
-  cross-compiled distribution targets use the same Icon Composer-capable SDK.
+  build command runs under.
   `design/icon/openlogi.png` stays the master for Linux packaging and the GUI's
   embedded logo, and `openlogi.ico` for the Windows executables. The icon set
   itself lives in `xtask/src/icon.rs` (`AppIcon` plus the `IconPipeline` trait a
@@ -31,7 +30,7 @@
 - Package contents are declarative, not coded: Linux `.deb`/`.rpm` in
   `packaging/linux/nfpm.yaml` (plus udev rules, systemd unit, desktop entry beside it),
   Windows MSI in `packaging/windows/OpenLogi.wxs`. Packaging env overrides
-  (`OPENLOGI_SIGN_IDENTITY`, `OPENLOGI_BUNDLE_ASSETS`, `PKG_ARCH`, …) are documented in
+  (`OPENLOGI_SIGN_IDENTITY`, `PKG_ARCH`, …) are documented in
   `docs/DEVELOPMENT.md`.
 - `cargo xtask ci` is the local CI runner (`xtask/src/commands/ci/`). Facts about a
   job — CI name, the names it answers to, the hosts CI gives it, whether a bare run
@@ -49,8 +48,5 @@
   but it holds no bundling logic: that is `xtask macos dev-bundle`, which shares the
   identity/helper/plist tables with `macos bundle`. Keep it that way; the two drifted
   badly while they were separate implementations.
-- Shell that is really program logic belongs here instead: `cargo xtask release changelog`
-  replaced a script whose version parsing and changelog editing were two embedded Python
-  heredocs. The release-plz workflow builds the binary on `master` before checking out
-  the release branch, so the tool must keep reading the version from the tree at run
-  time — `env!("CARGO_PKG_VERSION")` would bake in the pre-bump one.
+- No build step downloads anything: no update framework, no DMG background, no
+  device assets, no icon. Don't reintroduce a build-time fetch.

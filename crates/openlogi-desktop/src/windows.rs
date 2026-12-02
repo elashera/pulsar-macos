@@ -1,6 +1,6 @@
 //! Application windows — the main window plus the auxiliary ones (Settings,
-//! Add Device, …) — and a registry that keeps each one a singleton. About and
-//! Updates are pages inside Settings, not their own windows.
+//! Add Device, …) — and a registry that keeps each one a singleton. About is a
+//! page inside Settings, not its own window.
 //!
 //! macOS apps open exactly one Settings window: re-triggering the menu item, ⌘,
 //! or a footer link focuses the existing window rather than stacking a second
@@ -17,7 +17,6 @@ pub mod add_device;
 pub mod flow;
 pub mod main_window;
 pub mod settings;
-pub mod update_consent;
 
 #[cfg(test)]
 mod tests;
@@ -114,7 +113,6 @@ pub struct WindowRegistry {
     pub settings: Option<WindowHandle<Root>>,
     pub add_device: Option<WindowHandle<Root>>,
     pub flow: Option<WindowHandle<Root>>,
-    pub update_consent: Option<WindowHandle<Root>>,
 }
 
 impl Global for WindowRegistry {}
@@ -187,8 +185,8 @@ pub fn aux_title_bar(title: impl Into<SharedString>, cx: &App) -> impl IntoEleme
 /// Restamp the native titles of the open auxiliary windows after a live
 /// language switch. The Linux client-side titlebar re-renders with the window
 /// refresh, but the macOS / Windows native titlebar keeps the string stamped
-/// at open. The main and update-consent windows are titled with the product
-/// name, which never changes.
+/// at open. The main window is titled with the product name, which
+/// never changes.
 pub fn retitle_open(cx: &mut App) {
     let registry = cx.default_global::<WindowRegistry>();
     let retitles = [

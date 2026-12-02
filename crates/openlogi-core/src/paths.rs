@@ -213,8 +213,8 @@ pub fn config_path() -> Result<PathBuf, PathsError> {
     Ok(config_dir()?.join(CONFIG_FILE))
 }
 
-/// Directory for downloaded application data; the device-render asset cache
-/// lives under `data_dir()/assets`.
+/// Directory for application data; device art placed by hand is read from
+/// `data_dir()/assets`.
 ///
 /// `$XDG_DATA_HOME/openlogi`, default `~/.local/share/openlogi`.
 /// Local macOS dev builds use `openlogi-dev` instead.

@@ -32,8 +32,6 @@ actions!(
         CloseWindow,
         /// Bring all OpenLogi windows to the front.
         BringAllToFront,
-        /// Check for an application update.
-        CheckForUpdates,
         /// Dismiss a task window the way its Cancel / Not now button does.
         Dismiss,
         /// Hide the OpenLogi window (macOS).
@@ -50,12 +48,6 @@ actions!(
         OpenAddDevice,
         /// Open the user's OpenLogi configuration folder.
         OpenConfigFolder,
-        /// Open the OpenLogi help page.
-        OpenHelp,
-        /// Open the latest release page.
-        OpenLatestRelease,
-        /// Open the OpenLogi GitHub repository.
-        OpenRepository,
         /// Open the Settings window.
         OpenSettings,
         /// Quit the application.
@@ -108,11 +100,7 @@ pub fn install(cx: &mut App) {
     });
     cx.on_action(|_: &OpenAddDevice, cx| crate::windows::add_device::open(cx));
     cx.on_action(|_: &BringAllToFront, cx| cx.activate(true));
-    cx.on_action(|_: &CheckForUpdates, _cx| {});
     cx.on_action(|_: &OpenConfigFolder, cx| open_config_folder(cx));
-    cx.on_action(|_: &OpenHelp, _cx| {});
-    cx.on_action(|_: &OpenLatestRelease, _cx| {});
-    cx.on_action(|_: &OpenRepository, _cx| {});
 
     // `secondary` is Cmd on macOS and Ctrl elsewhere; a bare `cmd` would be
     // Super on Linux and Windows, which the window manager usually owns.
@@ -159,9 +147,6 @@ pub fn install(cx: &mut App) {
 pub fn rebuild(cx: &mut App) {
     cx.set_menus(menus(cx));
 }
-
-/// Update checks are disabled in this Pulsar fork.
-pub fn check_for_updates(_cx: &mut App) {}
 
 fn menus(cx: &App) -> Vec<Menu> {
     vec![
@@ -234,11 +219,6 @@ fn menus(cx: &App) -> Vec<Menu> {
                 MenuItem::separator(),
                 MenuItem::action(tr!("app.bring_all_to_front"), BringAllToFront),
             ],
-        },
-        Menu {
-            name: tr!("common.help"),
-            disabled: false,
-            items: vec![],
         },
     ]
 }

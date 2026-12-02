@@ -12,7 +12,6 @@ use xshell::{Shell, cmd};
 
 use super::identity::{Channel, Component};
 use super::provisioning::AgentProfile;
-use super::sparkle;
 use crate::support::fs::{ensure_file, repo_root};
 
 /// The Developer ID identity a release is signed with — read by the bundle
@@ -61,7 +60,7 @@ pub(super) fn sign_app_with_timestamp(
 ) -> Result<()> {
     let sh = Shell::new()?;
     let root = repo_root()?;
-    let app = root.join("target/release/bundle/osx/OpenLogi.app");
+    let app = root.join(super::RELEASE_APP);
     let helper = Component::Agent.root(&app, channel);
     let overlay = Component::Overlay.root(&app, channel);
     // GUI + embedded CLI open the camera (preview / snapshot). The agent and
@@ -91,13 +90,6 @@ pub(super) fn sign_app_with_timestamp(
     if overlay.exists() {
         codesign_runtime(identity, &overlay, timestamp, None)?;
     }
-    // Sparkle ships ad-hoc signed. The app's hardened runtime only loads a
-    // framework signed by its own team, so re-sign Sparkle's helpers and then
-    // the framework that seals them, before the app seals the framework.
-    let sparkle = sparkle::code_inside_out(&app);
-    for code in &sparkle {
-        codesign_runtime(identity, code, timestamp, None)?;
-    }
     // The embedded CLI is a second Mach-O under Contents/MacOS; sign it with the
     // hardened runtime before the outer app so it carries a Developer ID
     // signature (its as-built ad-hoc signature would fail notarization).
@@ -112,11 +104,6 @@ pub(super) fn sign_app_with_timestamp(
     }
     if overlay.exists() {
         cmd!(sh, "codesign --verify --strict {overlay}").run()?;
-    }
-    if let Some(framework) = sparkle.last() {
-        // `--deep` is fine for verifying (it is deprecated only for signing):
-        // it checks every nested signature the framework seals.
-        cmd!(sh, "codesign --verify --deep --strict {framework}").run()?;
     }
     if cli.exists() {
         cmd!(sh, "codesign --verify --strict {cli}").run()?;

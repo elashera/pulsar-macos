@@ -26,6 +26,12 @@ config from loading instead of silently selecting a default or disappearing on
 the next save. The GUI then opens in read-only mode and shows the exact TOML
 error. Fix the file and relaunch OpenLogi.
 
+Six `[app_settings]` keys are the exception: `check_for_updates`,
+`auto_install_updates`, `update_prompt_seen`, `update_channel`,
+`auto_download_assets`, and `asset_source` configure nothing. A file that
+still carries them loads, their values are ignored, and the next save drops
+them.
+
 If the file changes in an editor while the GUI is open, the next GUI save is
 refused rather than overwriting the external edit. Relaunch to load that
 revision. Opening the GUI also tells the resident agent to reload the current
@@ -62,8 +68,7 @@ optional physical device key.
 
 `[app_settings]` contains application-wide preferences:
 
-- startup, update, menu-bar / tray, input-capture, and asset-download toggles
-- `asset_source`: `automatic`, `openlogi`, `cloudflare`, or `fastly`
+- startup, menu-bar / tray, and input-capture toggles
 - `language`, `appearance`, `device_view_mode` (`grid`, `list`, or `carousel`),
   optional theme names, and optional UI radius
 - `smooth_scroll` toggles finite animation for traditional mouse-wheel input. With it

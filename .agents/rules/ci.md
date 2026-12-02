@@ -148,8 +148,7 @@ warning that host clippy `-D warnings` does not surface still fails CI.
 |---|---|---|
 | `rustfmt` | `cargo fmt --all -- --check` | any |
 | `typos` | `typos --config .config/typos.toml .` | any (needs `typos`; included in the devenv shell) |
-| `ast-grep` | `ast-grep scan`, then `ast-grep scan .github` | any (needs `ast-grep`; included in the devenv shell). The single-source-of-truth guards stored with their owners and registered in root `sgconfig.yml` |
-| `publish closure` | `cargo xtask release check-publish` | any |
+| `ast-grep` | `ast-grep scan` | any (needs `ast-grep`; included in the devenv shell). The single-source-of-truth guards stored with their owners and registered in root `sgconfig.yml` |
 | `shell` | `git ls-files -z \| xargs -0 shfmt -f` piped into `xargs shellcheck` and `xargs shfmt -d` | any (needs `shellcheck` + `shfmt`; both are in the devenv shell) |
 | `clippy` | `cargo clippy --workspace --all-targets -- -D warnings` | **Linux** is the CI job. Host clippy on macOS/Windows compiles a different `cfg` |
 | `MSRV (cargo check, <os>)` | `RUSTUP_TOOLCHAIN=<rust-version> cargo check --workspace --all-targets` | macOS and Linux. `<rust-version>` is `rust-version` in the root `Cargo.toml` |
@@ -184,9 +183,9 @@ Load the [ast-grep skill](../skills/ast-grep/SKILL.md) for structural searches, 
 - Register each rule directory in the root `sgconfig.yml`. Keep one project config. Rule `files` and `ignores` selectors are relative to that project root, not the YAML file.
 - Preserve unique rule IDs and name the owner in the diagnostic. For the consolidation trigger, follow [Single source of truth](../../AGENTS.md#single-source-of-truth).
 - Choose traversal depth for the intended relationship. Use `stopBy: end` only when the rule must search all ancestors or descendants.
-- `ast-grep scan` skips hidden directories. A rule over `.github` (workflows, `.github/scripts`) runs in CI and `cargo xtask ci ast-grep` only through their explicit `ast-grep scan .github`; the prek hook passes staged files by name, which ast-grep scans even under `.github`. Check such a rule with `ast-grep scan .github`.
+- `ast-grep scan` skips hidden directories, so neither CI nor `cargo xtask ci ast-grep` scans `.github`. A rule over it needs an explicit `ast-grep scan .github` step in both.
 - Run `ast-grep scan` from the repository root after a rule or config change. The current tree must pass. Verify that the prohibited copy fails, the owner passes, and unrelated code passes. Use the pre-consolidation commit or a temporary fixture tree. Include a consumer in another crate when the guard applies across crates; `ast-grep test` snippets alone do not prove path selectors.
-- When moving rules, compare rule IDs and contents before and after. Confirm that `ast-grep scan --inspect summary` loads every rule, then repeat the path checks above. Keep rule-directory ownership in `.github/CODEOWNERS`.
+- When moving rules, compare rule IDs and contents before and after. Confirm that `ast-grep scan --inspect summary` loads every rule, then repeat the path checks above.
 
 ### MSRV trap
 
@@ -218,7 +217,6 @@ only on macOS CI (`cargo test -p openlogi-desktop i18n`).
 |---|---|
 | anything Rust | the local-gate tier above; the pre-push hook always runs full-workspace Clippy and non-GUI rustdoc; `ast-grep` (the prek hook runs it over the staged files at commit) |
 | `**/.ast-grep/**`, `sgconfig.yml` | Follow [ast-grep rules](#ast-grep-rules): full scan plus prohibited-copy, owner, and path checks |
-| crate publish flags, workspace path dependencies, `release-plz.toml` | `publish-closure` |
 | any `*.sh`, any file with a shell shebang, `.editorconfig` | `shell` (the prek hooks run the same two tools at commit) |
 | `#[cfg(target_os = …)]`, hook/inject/hid/camera platform files | `clippy-windows` proxy + the linux-musl recipe; say so if you cannot |
 | `crates/openlogi-hidpp/**`, `crates/openlogi-device/**`, `crates/openlogi-core/**`, or any dependency they gain | `wasm` — those crates must keep building with no OS under them |
@@ -228,9 +226,9 @@ only on macOS CI (`cargo test -p openlogi-desktop i18n`).
 | `crates/openlogi-ipc/**` or wire types | `cargo test -p openlogi-ipc --test wire_format` |
 | `crates/openlogi-ui/locales/**` | `cargo test -p openlogi-ui locale`; also `cargo test -p openlogi-desktop i18n` when binary wiring or desktop resolution changed |
 | `devenv.nix` / `.envrc` / `devenv.lock` | devenv CI: `(cd packaging && nix fmt -- --check ../devenv.nix)` and `devenv --no-tui shell -- true` |
-| `flake.nix` / `packaging/flake.*` / `packaging/linux/**` | Nix CI: `(cd packaging && nix fmt -- --check flake.nix linux/package.nix linux/nixos-module.nix ../flake.nix ../devenv.nix)`, `nix flake check ./packaging --all-systems --no-build --show-trace`, and, for the deprecated root alias, `nix flake check --all-systems --no-build --no-write-lock-file` |
+| `packaging/flake.*` / `packaging/linux/**` | Nix CI: `(cd packaging && nix fmt -- --check flake.nix linux/package.nix linux/nixos-module.nix ../devenv.nix)` and `nix flake check ./packaging --all-systems --no-build --show-trace` |
 | `xtask/src/commands/lint/**` | `cargo test -p xtask lint::` and `cargo xtask lint sweep-allows`; the PR runs Stale allows on all three hosts |
-| `xtask/**` / `packaging/**` | unsigned `cargo xtask` package for that platform; the Build workflow is not part of `cargo xtask ci` |
+| `xtask/**` / `packaging/**` | unsigned `cargo xtask` package for that platform; no CI workflow builds installers |
 
 ## Other PR workflows
 
@@ -241,15 +239,6 @@ Not part of `ci.yml`, not in the default run:
   commands above; a full `nix build ./packaging#openlogi` matches the build job
   on Linux. `nix fmt` takes no Flake argument, so it runs from `packaging/`.
 - **devenv CI** (path-filtered): format `devenv.nix` and `devenv --no-tui shell -- true`.
-- **Build**: unsigned installers on every PR. Run the matching `cargo xtask`
-  package command only when the diff touches packaging.
-- **Build / Linux Flatpak**: gated behind the `needs: build` label like the rest
-  of that matrix, so a PR touching `packaging/linux/flatpak/**` gets no feedback
-  until someone labels it. Reproduce locally with
-  `flatpak-builder --user --disable-rofiles-fuse --force-clean --repo=repo
-  --default-branch=stable build packaging/linux/flatpak/org.openlogi.OpenLogi.yml`,
-  and keep the build tree off `/tmp` if it is a tmpfs: the workspace needs well
-  over 10 GB to compile inside the sandbox.
 - **Stale allows** (weekly, and path-filtered to the sweep itself): removes each
   `#[allow]` in turn on Linux, Windows, and macOS, and fails on a lint that fires on
   none of them. Local: `cargo xtask lint sweep-allows` for this host, then

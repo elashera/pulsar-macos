@@ -66,7 +66,7 @@ impl MouseModelView {
                                 view.start_identification(controls.clone(), window, cx);
                             }
                             cx.notify();
-                        })
+                        });
                     }),
             )
             .children(

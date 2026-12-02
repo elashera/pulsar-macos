@@ -15,10 +15,12 @@ const MUTE_MICROPHONE_SCRIPT: &str = "set volume input volume 0";
 const UNMUTE_MICROPHONE_SCRIPT: &str = "set volume input volume 75";
 
 const SOUND_SETTINGS_URL: &str = "x-apple.systempreferences:com.apple.Sound-Settings.extension";
-const ACCESSIBILITY_SETTINGS_URL: &str = "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Accessibility";
+const ACCESSIBILITY_SETTINGS_URL: &str =
+    "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Accessibility";
 const BLUETOOTH_SETTINGS_URL: &str = "x-apple.systempreferences:com.apple.BluetoothSettings";
 const MOUSE_SETTINGS_URL: &str = "x-apple.systempreferences:com.apple.Mouse-Settings.extension";
-const MICROPHONE_PRIVACY_URL: &str = "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Microphone";
+const MICROPHONE_PRIVACY_URL: &str =
+    "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Microphone";
 
 static BASE_MOUSE_SYSTEM_ACTIONS: LazyLock<Vec<Action>> = LazyLock::new(|| {
     let mut actions = vec![Action::DpiShift];
@@ -124,15 +126,25 @@ mod tests {
         let actions = extra_mouse_actions(false);
         assert!(actions.iter().any(|action| matches!(action, Action::RunAppleScript(script) if script == TOGGLE_MICROPHONE_SCRIPT)));
         assert!(actions.iter().any(|action| matches!(action, Action::OpenApplication(target) if target.path() == SOUND_SETTINGS_URL)));
-        assert!(actions.iter().any(|action| matches!(action, Action::DpiShift)));
-        assert!(!actions.iter().any(|action| matches!(action, Action::GShift)));
+        assert!(
+            actions
+                .iter()
+                .any(|action| matches!(action, Action::DpiShift))
+        );
+        assert!(
+            !actions
+                .iter()
+                .any(|action| matches!(action, Action::GShift))
+        );
     }
 
     #[test]
     fn gshift_variant_is_only_offered_when_requested() {
-        assert!(extra_mouse_actions(true)
-            .iter()
-            .any(|action| matches!(action, Action::GShift)));
+        assert!(
+            extra_mouse_actions(true)
+                .iter()
+                .any(|action| matches!(action, Action::GShift))
+        );
     }
 
     #[test]

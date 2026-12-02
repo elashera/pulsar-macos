@@ -1,0 +1,31 @@
+[package]
+name = "appicon"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/AprilNEA/appicon"
+authors = ["AprilNEA <dev@aprilnea.me>"]
+description = "Switch a macOS app's icon at runtime: the Dock tile, the icon Finder and Launchpad show, or both."
+readme = "README.md"
+keywords = ["macos", "icon", "dock", "appkit", "nsworkspace"]
+categories = ["os::macos-apis", "os"]
+
+# The crate is the macOS path; build the docs against it rather than the
+# non-macOS stub that only ever returns `Error::Unsupported`.
+[package.metadata.docs.rs]
+default-target = "aarch64-apple-darwin"
+targets = ["aarch64-apple-darwin", "x86_64-apple-darwin"]
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+missing_errors_doc = "allow"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"
+objc2 = "0.6.4"
+objc2-app-kit = { version = "0.3.2", features = ["NSApplication", "NSImage", "NSWorkspace"] }
+objc2-foundation = { version = "0.3.2", features = ["NSString", "NSData", "NSBundle"] }
+
+[dev-dependencies]
+tempfile = "3.27.0"

@@ -3,8 +3,7 @@
 //! The always-on agent hosts the menu bar (the GUI is on-demand). The menu
 //! shows what needs attention, every device, the current application and Flow
 //! ([`TrayMenu`] decides which rows and what they say), then GUI-directed
-//! actions ("Show Main Window", Settings, About, Check for Updates) and "Quit
-//! Pulsar"; the GitHub/help links live in the GUI's own menu bar, not here.
+//! actions ("Show Main Window", Settings, About) and "Quit Pulsar".
 //! Clicks fire on the main thread's AppKit run loop.
 //!
 //! The menu is rebuilt every time it is about to open, from the agent's
@@ -306,11 +305,6 @@ define_class!(
         #[unsafe(method(openAbout:))]
         fn open_about(&self, _sender: Option<&AnyObject>) {
             open_command(&DeeplinkCommand::OpenAbout);
-        }
-
-        #[unsafe(method(checkForUpdates:))]
-        fn check_for_updates(&self, _sender: Option<&AnyObject>) {
-            open_command(&DeeplinkCommand::CheckForUpdates);
         }
 
         #[unsafe(method(performAction:))]
@@ -651,8 +645,7 @@ fn show_logs() {
 /// does not look inside macro expansions.
 fn quit_agent() -> ! {
     // Tell a *running* GUI to quit too, but don't let `open` cold-launch one
-    // just to immediately quit it (it would flash a window — and on first run
-    // the update-consent prompt — before exiting). The gate keeps the target
+    // just to immediately quit it (it would flash a window before exiting). The gate keeps the target
     // warm in the common case, so the blocking `.output()` (which guarantees
     // Apple-Event delivery) returns at once; a GUI that races to exit after the
     // check was quitting anyway.

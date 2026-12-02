@@ -6,19 +6,14 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
-description = "Asset registry schema, mirror discovery, and blocking HTTP fetch helpers. Shared by the openlogi CLI (bundle sync) and openlogi-desktop (runtime cache)."
+description = "Device-asset registry schema: the index, depot manifests and hotspot metadata openlogi-desktop reads from disk."
 keywords = ["logitech", "openlogi", "assets", "hid"]
 categories = ["hardware-support"]
 
 [dependencies]
 serde = { workspace = true }
 serde_json = { workspace = true }
-ureq = { workspace = true }
-sha2 = { workspace = true }
 thiserror = { workspace = true }
-tracing = { workspace = true }
-backon = { workspace = true }
-atomic-write-file = "0.3.0"
 
 [lints]
 workspace = true

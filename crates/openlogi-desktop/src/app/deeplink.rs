@@ -12,7 +12,6 @@ use openlogi_ipc::InventoryHealth;
 use tracing::warn;
 
 use super::DetailTab;
-use crate::app;
 use crate::state::{AppState, DeviceRecord};
 use crate::windows;
 
@@ -68,10 +67,6 @@ impl Deeplinks {
             Cmd::OpenAbout => {
                 windows::main_window::ensure(cx);
                 windows::settings::open_at(windows::settings::SettingsPage::About, cx);
-            }
-            Cmd::CheckForUpdates => {
-                windows::main_window::ensure(cx);
-                app::menu::check_for_updates(cx);
             }
             Cmd::AddDevice => {
                 windows::main_window::ensure(cx);

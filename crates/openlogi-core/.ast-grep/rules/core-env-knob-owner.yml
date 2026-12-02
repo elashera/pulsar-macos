@@ -17,7 +17,6 @@ rule:
   any:
     - pattern: '"OPENLOGI_PROFILE"'
     - pattern: '"OPENLOGI_LOG"'
-    - pattern: '"OPENLOGI_ASSETS"'
     - pattern: '"OPENLOGI_FORCE_DEPOT"'
     # A fallback filter spelled inline instead of env::LOG_DEFAULT.
     - pattern: EnvFilter::new($FILTER)

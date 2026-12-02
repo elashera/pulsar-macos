@@ -1449,7 +1449,7 @@ impl Orchestrator {
             }) {
                 return Identification::Ended;
             }
-            self.button_probe = Some((token, key, Default::default()));
+            self.button_probe = Some((token, key, crate::capture_plan::ButtonProbe::default()));
             self.publish_capture_plans();
             return Identification::Preparing;
         }

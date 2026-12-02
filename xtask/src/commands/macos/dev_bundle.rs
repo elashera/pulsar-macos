@@ -82,7 +82,10 @@ pub(crate) fn run(args: &Args) -> Result<()> {
     fs_err::copy(root.join(APP_PLIST), app.join("Contents/Info.plist"))
         .context("could not write the dev app Info.plist")?;
     fs_err::copy(&icon, app.join("Contents/Resources/AppIcon.icns"))?;
-    sync_assets_into_bundle(&root.join(APP_ASSETS), &app.join("Contents/Resources/assets"))?;
+    sync_assets_into_bundle(
+        &root.join(APP_ASSETS),
+        &app.join("Contents/Resources/assets"),
+    )?;
     AppBundle.install(&app)?;
 
     // Clear the whole login-items directory rather than the bundles about to be
@@ -251,8 +254,8 @@ fn sync_assets_into_bundle(source: &Path, destination: &Path) -> Result<()> {
 fn copy_dir_all(source: &Path, destination: &Path) -> Result<()> {
     fs_err::create_dir_all(destination)
         .with_context(|| format!("could not create {}", destination.display()))?;
-    for entry in fs_err::read_dir(source)
-        .with_context(|| format!("could not read {}", source.display()))?
+    for entry in
+        fs_err::read_dir(source).with_context(|| format!("could not read {}", source.display()))?
     {
         let entry = entry.with_context(|| format!("could not read {}", source.display()))?;
         let file_type = entry

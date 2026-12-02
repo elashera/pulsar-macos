@@ -92,51 +92,6 @@ preserves later local intent, and is discarded with the old route's read state.
 The notification uses the existing snapshot contract, not a new wire field or
 polling timer.
 
-## 2026-10: Channel files are composed from per-release records
-
-Beta releases share the update host with stable ones. A beta publish must
-change what `beta` offers and leave what `stable` offers as it is. A stable
-hotfix published after a newer beta must not take that beta off the beta
-channel. So each release uploads an immutable feed record to
-`releases/<tag>/feed/`: its own `latest.json` and one single-item appcast per
-architecture. Every publish then composes all channel files again from all
-records (`cargo xtask release channels`).
-
-- **Composed again, not edited in place.** Reading the current channel file,
-  adding an item and writing it back would make each file depend on the order
-  in which tags published. A failed publish would leave it wrong until someone
-  repaired it by hand. Composing from the records gives the same files in any
-  order.
-- **Newest by build version, not by tag version.** A beta's build version is
-  the stable release it was cut from, plus its beta number, so build order
-  follows the commits. Sparkle and Windows Installer compare build versions.
-  The built-in update engine compares release versions, and never offers a
-  lower one. The two orders disagree whenever a beta is numbered past a
-  release cut after it, which happens when the release PR's version goes
-  down in between. The later release can be stable (`0.9.0-beta.5`, then
-  `0.8.19`) or another beta (`0.9.0-beta.3`, then `0.8.19-beta.10`). The
-  channels offer the release cut last, which has the earlier one's changes.
-  Sparkle moves a Mac to it; the built-in engine keeps the higher-numbered
-  beta until a release numbered past it. We accept this: `release channels`
-  warns whenever a beta is numbered past what the beta channel offers, so
-  that a release numbered past the beta can follow.
-- **Items copied byte for byte.** The composer never signs. The EdDSA
-  signatures stay the ones `release appcast` made, and the private key stays
-  in that one step.
-- **One appcast per architecture for both channels.** This is Sparkle's own
-  channel model: the beta item carries
-  `<sparkle:channel>beta</sparkle:channel>`, and Sparkle offers it only to an
-  app that allows the beta channel.
-- **The bucket lists the releases, not GitHub Releases.** The updater can offer
-  only what is on R2, and reading R2 needs no GitHub token. Releases up to
-  `v0.8.17` have no record. Until a stable release has one, the current stable
-  channel files stand in for it; after that they are not read.
-- **A record counts once its manifest is up.** A record's appcasts upload
-  first and its `latest.json` last. A record directory without `latest.json`
-  is an upload that stopped part way, and the composer skips it, so it cannot
-  block later releases. A record with its manifest but a file missing or
-  wrong is an error.
-
 ## 2026-10: The mock agent's console drives the agent's own indicator state
 
 `openlogi-agent-mock` reads one command per stdin line while the GUI and
@@ -266,18 +221,17 @@ creates one at arming and sends shortcut keys through it.
   restricted `com.apple.developer.hid.virtual.device` entitlement. Apple grants
   it only through a provisioning profile, and AMFI kills a process that claims
   it without one (an ad-hoc signed probe exited with `SIGKILL` on macOS 26.7).
-  Release builds embed a Developer ID profile for `org.openlogi.agent` that
-  grants it. Local and dev builds carry none, so there creation fails and
-  every key stays on `CGEventPost`.
+  A build packaged with `--agent-provisioning-profile` embeds a Developer ID
+  profile for the agent's bundle identifier that grants it. Local and dev
+  builds carry none, so there creation fails and every key stays on
+  `CGEventPost`.
 - **The claim and its profile ship together, or neither does.**
   `xtask/src/commands/macos/bundle/provisioning.rs` embeds the profile and
   writes the agent's entitlements from it, so no entitlements file can claim
   the grant alone. Before the build starts, it rejects a profile that would get
   the agent killed on a user's Mac: one limited to registered devices, one for
   another App ID, one without the grant, or an expired one. After signing, it
-  checks that the profile includes the signing certificate. The release
-  workflow requires the profile, so a signed release cannot fall back to
-  `CGEventPost` without anyone noticing.
+  checks that the profile includes the signing certificate.
 - **Logi Options+ creates the same kind of device, but sends nothing through
   it.** Its 2.8.981479 agent holds the entitlement and a Developer ID profile.
   `gestures::create_virtual_hid_keyboard` passes only a `ReportDescriptor` (a
@@ -582,53 +536,6 @@ able to take it until a power cycle.
 
 Verified against scripted devices only; the repository has no `0x8071` or
 `0x8081` capture yet.
-
-## 2026-10: macOS updates go through Sparkle, which never polls
-
-The built-in engine replaces the running bundle in place, so a standard user
-whose copy sits in an `/Applications` they cannot write to gets a permission
-error instead of an update, and there is no install on quit. Sparkle asks for
-administrator rights there and installs on quit. The signed macOS bundle now
-embeds Sparkle 2 (through `gpui-updater-sparkle`, loaded at run time) and the
-engine stays the fallback everywhere else.
-
-- **The privacy promise outranks Sparkle's defaults.** Updates are opt-in and
-  OpenLogi does not poll. The bundle ships `SUEnableAutomaticChecks = NO` and
-  the app switches the schedule off should the user defaults turn it on; the
-  one launch check is OpenLogi's own, behind **Check for updates**, and opens
-  no window. `SUAllowsAutomaticUpdates = YES` is what lets **Automatic updates**
-  work without the schedule: Sparkle's settings otherwise tie automatic
-  downloads to automatic checks (`SPUUpdaterSettings.m`). The config owns the
-  preference and Sparkle's `automaticallyDownloadsUpdates` mirrors it; a change
-  made with the checkbox in Sparkle's update window is adopted back.
-- **One feed per architecture, not a universal build.** The release ships an
-  arm64 and an x86_64 DMG from a build matrix; `SUFeedURL` points each bundle
-  at `appcast-<arch>.xml`, which keeps the matrix and the DMGs as they are. A
-  universal bundle would allow one feed but doubles every binary in the
-  download and changes what the release builds.
-- **Signed on Linux, in Rust.** `release appcast` signs in the publish job
-  through `gpui-updater-release`, checked against signatures Sparkle's own
-  `sign_update` made, instead of running Sparkle's macOS-only tools there. It
-  refuses a private key that does not match the public key the bundles embed.
-- **Deltas from the three newest Sparkle releases, made on macOS.** Sparkle
-  offers a delta only to an app at exactly its base version, so three bases
-  cover most installs and keep the macOS leg's time bounded; everyone else
-  takes the full DMG. `BinaryDelta` is macOS-only, so the build leg makes the
-  deltas from the stapled DMG and the Linux publish job only signs and lists
-  them. A delta is kept only after it rebuilds the new app exactly, and one
-  that cannot be made never blocks the release. For 0.8.14 → 0.8.15 on arm64
-  the delta is 3.7 MB against a 21.2 MB DMG.
-- **`CFBundleVersion` is the crate version.** Sparkle compares the appcast's
-  `sparkle:version` against it, and cargo-bundle writes the build's UTC
-  timestamp there, which would rank above every release. xtask stamps the
-  crate version, as it already did for the helpers, and refuses a Sparkle
-  bundle without it. Bundles from before Sparkle keep their timestamps, but
-  they update through the engine, which compares the version compiled into
-  the binary.
-- **Kept: `latest.json` and the DMG minisigs.** Bundles from before Sparkle read
-  only the manifest, and they reach a Sparkle bundle through it.
-- **Rejected: Sparkle's XPC services.** OpenLogi is not sandboxed, so they never
-  run; xtask removes them rather than sign and ship them.
 
 ## 2026-09: Grant probes run on notification, with a heartbeat backstop
 

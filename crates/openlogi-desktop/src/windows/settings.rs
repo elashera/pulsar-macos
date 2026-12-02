@@ -18,8 +18,8 @@ pub(super) use gpui::{
     rgb,
 };
 pub(super) use gpui_kit::component::{
-    ActiveTheme, Disableable, Icon, IconName, IndexPath, Selectable, Sizable, TITLE_BAR_HEIGHT,
-    Theme, ThemeColor, ThemeMode, ThemeRegistry,
+    ActiveTheme, IconName, IndexPath, Selectable, Sizable, TITLE_BAR_HEIGHT, Theme, ThemeColor,
+    ThemeMode, ThemeRegistry,
     button::{Button, ButtonGroup, ButtonVariants},
     group_box::GroupBoxVariant,
     h_flex,
@@ -27,18 +27,14 @@ pub(super) use gpui_kit::component::{
     select::{SelectEvent, SelectItem, SelectState},
     setting::{SelectIndex, SettingField, SettingGroup, SettingItem, SettingPage, Settings},
     slider::{Slider, SliderState},
-    tag::Tag,
     theme::ThemeConfig,
     v_flex,
 };
-pub(super) use gpui_updater::{UpdateStatus, Updater};
-pub(super) use openlogi_core::brand::{HELP_URL, RELEASES_URL, REPO_URL};
 pub(super) use openlogi_core::config::{
-    Appearance, AssetSourcePreference, ThumbwheelSensitivity, UiScale, VerticalScrollSensitivity,
+    Appearance, ThumbwheelSensitivity, UiScale, VerticalScrollSensitivity,
 };
 
 use crate::features::pointer::momentum::{MomentumPanel, MomentumScope};
-pub(super) use crate::services::assets::sync::{AssetCommand, AssetControl};
 pub(super) use crate::state::{AppState, StateEvent};
 use crate::ui::commit_slider::{CommitSlider, SliderRange};
 pub(super) use crate::ui::theme::{self, Palette};
@@ -51,7 +47,6 @@ use crate::windows::{self, AuxWindow};
 
 mod about;
 mod appearance;
-mod assets;
 // Event-tap enumeration is a macOS (`CGEventTap`) concept; the Diagnostics page
 // that surfaces it is macOS-only.
 #[cfg(target_os = "macos")]
@@ -63,15 +58,13 @@ mod language;
 // where it has content. `SettingsPage::index` tracks the shift.
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 mod permissions;
-mod updates;
 
 /// Which sidebar page the window opens to. Maps to the page order in
-/// [`SettingsView::render`]; menu items deep-link here (About / Updates).
+/// [`SettingsView::render`]; menu items deep-link here (About).
 #[derive(Clone, Copy, Default)]
 pub enum SettingsPage {
     #[default]
     General,
-    Updates,
     /// Where Linux shows input-device access, which the agent needs to run.
     #[cfg(target_os = "linux")]
     Permissions,
@@ -83,16 +76,15 @@ impl SettingsPage {
     fn index(self) -> usize {
         match self {
             Self::General => 0,
-            Self::Updates => 1,
             #[cfg(target_os = "linux")]
-            Self::Permissions => 2,
+            Self::Permissions => 1,
             // One lower on Windows: the Permissions page isn't registered
             // there (see the `mod permissions` cfg).
             Self::About => {
                 if cfg!(any(target_os = "macos", target_os = "linux")) {
-                    5
+                    3
                 } else {
-                    4
+                    2
                 }
             }
         }
@@ -115,8 +107,6 @@ pub struct SettingsView {
     /// Refreshes host-owned snapshots when Settings becomes active again.
     _activation_obs: Subscription,
     _state_obs: Subscription,
-    /// Refreshes installation metadata when the startup probe completes.
-    _installation_obs: Subscription,
     /// Which themes the Appearance grid shows (All / Light / Dark).
     theme_filter: ThemeFilter,
     /// Free-text filter for the Appearance theme grid (search 50+ themes by name).
@@ -126,28 +116,15 @@ pub struct SettingsView {
     /// window is just focused).
     initial_page: SettingsPage,
     language_select: Entity<SelectState<Vec<language::LanguageOption>>>,
-    asset_source_select: Entity<SelectState<Vec<assets::AssetSourceOption>>>,
     thumbwheel_sensitivity: CommitSlider<ThumbwheelSensitivity>,
     vertical_scroll_sensitivity: CommitSlider<VerticalScrollSensitivity>,
     /// The General page's momentum-scrolling card: the app-wide default.
     momentum_panel: Entity<MomentumPanel>,
-    /// Shared app-wide updater, surfaced on the Updates page. A launch-time
-    /// check result is already visible when the window opens.
-    updater: Entity<Updater>,
-    #[expect(
-        dead_code,
-        reason = "held to re-render the Updates page on status change"
-    )]
-    updater_obs: Subscription,
     /// `true` for ~2s after a diagnostics copy, so the About button can flip its
     /// label to a confirmation.
     copied: bool,
     /// Bumped on each copy so a stale reset timer can't clear a newer confirmation.
     copied_gen: u64,
-    /// Asset-cache size blurb, computed once when the window opens rather than
-    /// re-walking the cache on every render. A snapshot — reopen to refresh
-    /// after a Clear.
-    asset_cache_desc: SharedString,
     /// Snapshot of the agent service's registration status, taken when the
     /// window opens, regains focus, and after every settings change (the status
     /// read is an XPC round-trip, so it must not run per frame). Drives the
@@ -169,21 +146,7 @@ impl SettingsView {
     fn new(initial_page: SettingsPage, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let focus_handle = cx.focus_handle();
         focus_handle.focus(window, cx);
-        // Reuse the app-wide shared updater installed at launch, so a launch-time
-        // check result is already visible. Fall back to a fresh one if it somehow
-        // wasn't installed.
-        let updater = crate::platform::updater::shared(cx)
-            .unwrap_or_else(|| crate::platform::updater::new_entity(cx));
-        let updater_obs = cx.observe(&updater, |_, _, cx| cx.notify());
-        let installation_obs =
-            cx.observe_global::<crate::platform::installation::Installation>(|_, cx| cx.notify());
         let state_obs = cx.subscribe(&AppState::global(cx), |this, _, event: &StateEvent, cx| {
-            if matches!(event, StateEvent::LanguageChanged) {
-                // The cache-size line is localized text cached in view state
-                // (it interpolates an IO-derived size); rebuild it in the new
-                // locale.
-                this.asset_cache_desc = assets::cache_size_description();
-            }
             if matches!(
                 event,
                 StateEvent::AgentChanged
@@ -216,16 +179,6 @@ impl SettingsView {
         let selected = language::selected_language_index(current.as_deref(), &options);
         let language_select = cx.new(|cx| SelectState::new(options, Some(selected), window, cx));
         cx.subscribe_in(&language_select, window, Self::on_language_select)
-            .detach();
-
-        let current_source = AppState::try_read(cx).map_or(AssetSourcePreference::Automatic, |s| {
-            s.app_settings().asset_source
-        });
-        let source_options = assets::asset_source_options();
-        let selected_source = assets::selected_source_index(current_source, &source_options);
-        let asset_source_select =
-            cx.new(|cx| SelectState::new(source_options, Some(selected_source), window, cx));
-        cx.subscribe_in(&asset_source_select, window, Self::on_asset_source_select)
             .detach();
 
         let thumbwheel_sensitivity = Self::thumbwheel_sensitivity_slider(cx);
@@ -266,20 +219,15 @@ impl SettingsView {
             appearance_obs: None,
             _activation_obs: activation_obs,
             _state_obs: state_obs,
-            _installation_obs: installation_obs,
             theme_filter: ThemeFilter::All,
             theme_search,
             initial_page,
             language_select,
-            asset_source_select,
             thumbwheel_sensitivity,
             vertical_scroll_sensitivity,
             momentum_panel,
-            updater,
-            updater_obs,
             copied: false,
             copied_gen: 0,
-            asset_cache_desc: assets::cache_size_description(),
             registration_status: crate::platform::registration::status(),
             #[cfg(target_os = "linux")]
             input_access_grant: permissions::InputAccessGrant::default(),
@@ -361,30 +309,6 @@ impl SettingsView {
             .map(ToOwned::to_owned);
 
         AppState::apply(cx, |state| state.commit_language(language));
-    }
-
-    fn on_asset_source_select(
-        &mut self,
-        _: &Entity<SelectState<Vec<assets::AssetSourceOption>>>,
-        event: &SelectEvent<Vec<assets::AssetSourceOption>>,
-        _: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let SelectEvent::Confirm(_) = event;
-        let source = self
-            .asset_source_select
-            .read(cx)
-            .selected_value()
-            .copied()
-            .unwrap_or_default();
-        let refresh = AppState::try_read(cx).is_some_and(|state| {
-            state.app_settings().asset_source != source && state.app_settings().auto_download_assets
-        });
-
-        AppState::apply(cx, |state| state.commit_asset_source(source));
-        if refresh {
-            assets::send_asset_command(cx, AssetCommand::Refresh);
-        }
     }
 }
 
@@ -469,8 +393,7 @@ impl Render for SettingsView {
                 },
                 self.momentum_panel.clone(),
                 self.registration_status,
-            ))
-            .page(updates::updates_page(self.updater.clone()));
+            ));
         // Registered only where grants exist to manage — see the `mod
         // permissions` cfg for why Windows skips it.
         #[cfg(any(target_os = "macos", target_os = "linux"))]

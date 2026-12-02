@@ -55,14 +55,6 @@ start_gui() {
     echo "No OpenLogi window after 60s; see: amp orb service logs openlogi-gui" >&2
     exit 1
   fi
-  # The first launch opens a focused "Check for updates?" window, also titled
-  # OpenLogi, beside the main one. Tab focuses its "Not now" button and Return
-  # answers it, which marks the prompt seen in the dev config.
-  sleep 2
-  if (($(wlrctl toplevel list | grep -cx "$app_id: OpenLogi") > 1)); then
-    wtype -s 200 -k Tab -k Return
-    echo "Answered the first-run update prompt with Not now"
-  fi
 }
 
 # wlrctl moves the pointer relative to its current position. Pin it to the

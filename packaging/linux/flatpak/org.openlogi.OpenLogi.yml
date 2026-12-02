@@ -1,14 +1,8 @@
 # Flatpak manifest for OpenLogi.
 #
-# Built into a single-file `.flatpak` bundle and attached to each release, next
-# to the .deb/.rpm/.pkg.tar.zst. It is the install route for the distributions
-# where none of those three is native — the immutable ones especially, where
-# Flatpak is simply how software is installed.
-#
-# A bundle is a one-time install, not a subscription: `flatpak update` has no
-# remote to check. That is a deliberate limit of this change rather than an
-# oversight, and closing it needs a repository to serve, which is a larger
-# decision than adding a build artifact.
+# Builds a single-file `.flatpak` bundle: the install route for the
+# distributions where none of .deb/.rpm/.pkg.tar.zst is native. A bundle is a
+# one-time install: `flatpak update` has no remote to check.
 #
 # Nothing about the application is patched here. Only the build environment
 # lives in this manifest, because that part is genuinely packaging's problem:
@@ -51,8 +45,8 @@ finish-args:
   - --device=all
 
   # ── network ────────────────────────────────────────────────────────────────
-  # Device render images are fetched from the asset mirrors and cached in the
-  # app's data dir. No account, no telemetry.
+  # Flow, when the user turns it on, reaches their other computers on the
+  # local network (mDNS + QUIC). Nothing contacts the internet.
   - --share=network
 
   # ── D-Bus ──────────────────────────────────────────────────────────────────

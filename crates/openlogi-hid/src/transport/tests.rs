@@ -127,9 +127,9 @@ fn unrelated_device_is_not_a_child() {
 
 #[test]
 fn missing_grant_hint_names_the_agent_only_for_the_agent() {
-    assert!(missing_grant_hint(true).contains("grant it to OpenLogi Agent under"));
+    assert!(missing_grant_hint(true).contains("grant it to Pulsar Agent under"));
     let command = missing_grant_hint(false);
-    assert!(!command.contains("OpenLogi Agent"), "got: {command}");
+    assert!(!command.contains("Pulsar Agent"), "got: {command}");
     assert!(command.contains("the app that launched this command"));
 }
 

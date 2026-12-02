@@ -6,7 +6,13 @@ button remapping, DPI, SmartShift, and per-app profiles for Logitech HID++ devic
 config. macOS and Linux are first-class; Windows is a young but shipping port.
 Dual-licensed MIT/Apache-2.0; the `design/` brand assets are proprietary.
 
-The developer handbook (toolchain, packaging, release pipeline) is
+This repository is **Pulsar**, a private macOS-focused fork: crate names keep the
+`openlogi-*` prefix, the product is "Pulsar" (bundle ids `org.pulsar.*`, URL scheme
+`pulsar://`). It has no updater, no asset downloads, and no release pipeline, and
+nothing in it contacts the internet; the only network code is the optional LAN Flow
+feature (`openlogi-flow`, off by default).
+
+The developer handbook (toolchain, packaging) is
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). This file is the agent-facing contract:
 the architecture map plus the global workflow. Everything subsystem-specific lives in
 the path-scoped rule files indexed at the bottom — read the matching one before
@@ -31,7 +37,7 @@ access devices directly.
 | `crates/openlogi-device` | The HID++ device layer: enumeration, probing, writes, sessions, pairing. Knows no host — expressed against `HidBackend` |
 | `crates/openlogi-hid` | That layer wired to this host: `async-hid` transport, macOS Input Monitoring, the on-disk probe cache |
 | `crates/openlogi-camera` | Cross-platform Logitech UVC enumeration, capture, controls, and Camera-permission APIs |
-| `crates/openlogi-assets` | Device-render registry + cached fetch from OpenLogi asset mirrors |
+| `crates/openlogi-assets` | Device-asset registry schema (index, depot manifests, hotspot metadata) read from disk. No network |
 | `crates/openlogi-cli` | CLI dispatch: agent-backed inventory when available, plus direct hardware diagnostics |
 | `crates/openlogi-hook` | OS input capture: CGEventTap / evdev+uinput / WH_MOUSE_LL |
 | `crates/openlogi-inject` | OS input synthesis: CGEvent + virtual HID keyboard / uinput+MPRIS / SendInput |
@@ -42,7 +48,7 @@ access devices directly.
 | `crates/openlogi-ui` | Presentation shared by the two GPUI processes: action icons, colors, the GPUI asset source, and locale catalogs. Currently depends on `gpui`, not `gpui-component` |
 | `crates/openlogi-desktop` | GPUI + gpui-component desktop app — polls the agent, no HID/input I/O |
 | `crates/openlogi-overlay` | The `openlogi-overlay` binary — cursor-centred Actions Ring, a pure IPC client |
-| `xtask` | `cargo xtask` maintenance: bundling, packaging, release manifest |
+| `xtask` | `cargo xtask` maintenance: the CI runner, bundling, packaging, lint sweeps |
 
 - IPC clients ↔ agent speak tarpc/bincode over an `interprocess` local socket. The wire
   format is versioned and **append-only** — read `crates/openlogi-ipc/AGENTS.md` before
@@ -131,7 +137,7 @@ A skipped job is **not** a pass. These procedures do not authorize a push.
 ### Running the app
 
 - Dev-run with `cargo run -p openlogi-desktop` — a cargo runner wraps the build into
-  `target/dev/OpenLogi.app` with the same identity, helper and plist tables packaging
+  `target/dev/Pulsar.app` with the same identity, helper and plist tables packaging
   uses. The macOS GUI build needs full Xcode for GPUI's Metal shaders; devenv sets the
   env when present (`direnv reload` if the shader compile fails there).
 - `cargo build` does NOT refresh that bundle, and a second instance exits on the
@@ -184,15 +190,6 @@ loaded for any Rust or `Cargo.toml` edit.
 - Never post to external repos or reply publicly on the maintainer's behalf — draft the
   text for approval. Keep public drafts short, casual, and problem-focused.
 
-## Releases
-
-release-plz drives releases: one unified workspace version and ONE root `CHANGELOG.md`
-(never per-crate changelogs). Only release-plz creates a stable `v{version}` tag, and
-only `.github/workflows/prerelease.yml` creates a beta `v{version}-beta.{N}` tag —
-**never hand-create either tag**. Published GitHub releases are immutable:
-never re-run a failed release job or re-dispatch on an existing tag.
-`release-plz.toml` is the versioning contract — don't trim it.
-
 ## Maintaining agent guidance
 
 - Keep one source for each instruction. `AGENTS.md` owns global guidance;
@@ -235,7 +232,7 @@ client-loading checks, including Windows symlink requirements.
 | `crates/openlogi-hidpp/**` (hard fork of `hidpp`) | `crates/openlogi-hidpp/AGENTS.md` |
 | `crates/openlogi-device/**`, `crates/openlogi-hid/**` (the HID++ layer seam) | `crates/openlogi-device/AGENTS.md` |
 | `crates/openlogi-hook/**` (event taps) | `crates/openlogi-hook/AGENTS.md` |
-| `xtask/**`, `packaging/**`, `.github/scripts/**` | `xtask/AGENTS.md` (+ `xtask/README.md`) |
+| `xtask/**`, `packaging/**` | `xtask/AGENTS.md` (+ `xtask/README.md`) |
 | macOS native FFI (the rule carries the canonical path inventory) | [.agents/rules/objc-ffi.md](.agents/rules/objc-ffi.md) |
 
 ## Task skills — invoke when the task matches

@@ -4,7 +4,6 @@ use anyhow::Result;
 use clap::Subcommand;
 
 pub mod api;
-pub mod assets;
 pub mod backlight;
 pub mod camera;
 pub mod diag;
@@ -27,9 +26,6 @@ pub enum Command {
     Snapshot(snapshot::SnapshotArgs),
     /// Read or write device-level UVC image controls on a webcam.
     Camera(camera::CameraArgs),
-    /// Manage assets fetched from OpenLogi's asset mirrors.
-    #[command(subcommand)]
-    Assets(assets::AssetsCmd),
     /// Real-device round-trip smoke tests against the HID++ write path.
     #[command(subcommand)]
     Diag(diag::DiagCmd),
@@ -55,8 +51,6 @@ impl Command {
             Self::Snapshot(args) => snapshot::run(args)?,
             // UVC control transfers are blocking IOKit — no async runtime needed.
             Self::Camera(args) => camera::run(args)?,
-            // `assets sync` is blocking HTTP — no need for the async runtime.
-            Self::Assets(cmd) => cmd.run()?,
             Self::Diag(cmd) => cmd.run().await?,
             Self::Fixture(cmd) => cmd.run().await?,
             Self::Light(cmd) => cmd.run().await?,

@@ -72,8 +72,6 @@ Desktop and drives them:
 - The mock and the GUI need the same `XDG_RUNTIME_DIR` to share the dev IPC
   socket. The script launches both as orb services from the Desktop's
   environment file; keep both properties when launching by hand.
-- The first launch opens "Check for updates?". `start` answers Not now; if a
-  capture still shows the prompt, answer it before judging the main window.
 - `view_media` is rate-limited. Join captures with
   `magick a.png b.png +append ab.png` and inspect the joined image.
 - For manual commands and pitfalls, read

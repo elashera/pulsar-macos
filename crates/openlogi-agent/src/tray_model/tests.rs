@@ -212,7 +212,7 @@ fn a_device_row_takes_the_users_name_and_links_the_device_itself() {
     assert_eq!(row.state, DeviceState::Battery(discharging(62)));
     assert_eq!(
         row.settings.to_url(),
-        "openlogi://open-device/unit:4f4c4401",
+        "pulsar://open-device/unit:4f4c4401",
         "the link names the unit, not the receiver slot it sits in"
     );
 
@@ -693,7 +693,7 @@ mod controls {
             ]
         );
         assert_eq!(
-            choice(&entries, "Managed by OpenLogi"),
+            choice(&entries, "Managed by Pulsar"),
             (true, Some(Change::Managed(false)))
         );
         assert!(
@@ -782,7 +782,7 @@ mod controls {
                 tunable_torque: None,
             }))
         );
-        assert!(choice(&entries, "Managed by OpenLogi").1.is_some());
+        assert!(choice(&entries, "Managed by Pulsar").1.is_some());
     }
 
     #[test]
@@ -1017,11 +1017,11 @@ mod controls {
         assert!(
             choices(&entries)
                 .iter()
-                .filter(|(title, ..)| title != "Managed by OpenLogi")
+                .filter(|(title, ..)| title != "Managed by Pulsar")
                 .all(|(.., change)| change.is_none())
         );
         assert_eq!(
-            choice(&entries, "Managed by OpenLogi").1,
+            choice(&entries, "Managed by Pulsar").1,
             Some(Change::Managed(false)),
             "saved, so it changes offline"
         );
@@ -1253,7 +1253,7 @@ mod controls {
         memory.failure = Some(Failure::LinkOverride);
         assert_eq!(
             notes(&row.entries(&memory))[0],
-            "Not saved: this connection has its own value. Change it in OpenLogi."
+            "Not saved: this connection has its own value. Change it in Pulsar."
         );
     }
 
@@ -1285,11 +1285,11 @@ mod controls {
         );
         assert_eq!(
             rows[0].preview.to_url(),
-            "openlogi://preview-camera/camera:046d:082d:serial:ab12"
+            "pulsar://preview-camera/camera:046d:082d:serial:ab12"
         );
         assert_eq!(
             rows[1].settings.to_url(),
-            "openlogi://open-camera/camera:046d:0893"
+            "pulsar://open-camera/camera:046d:0893"
         );
     }
 }

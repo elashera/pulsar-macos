@@ -49,7 +49,6 @@ use openlogi_core::config::{Config, ConfigFile};
 use tracing::{info, warn};
 
 use crate::platform::app_icon::AppIconExt as _;
-use crate::services::assets::sync::{AssetCommand, AssetControl};
 use crate::services::{i18n, ipc};
 use crate::state::ConfigPersistence;
 use crate::ui::theme;
@@ -107,11 +106,6 @@ fn main() -> Result<()> {
         commands: ipc_commands,
     } = ipc::spawn();
 
-/// Manual asset actions (Settings → Assets): Refresh / Clear cache. The
-    /// sender is published as a global so the Settings window can drive the
-    /// sync that lives on the event loop.
-    let (asset_ctrl_tx, asset_commands) = tokio::sync::mpsc::unbounded_channel::<AssetCommand>();
-
     // `with_assets` registers the embedded app logo
     // ([`app_assets`]) plus the lucide SVGs that back
     // `gpui_kit::component::IconName`; without it `img()` / `Icon` would fail to load.
@@ -126,7 +120,7 @@ fn main() -> Result<()> {
             if let Some(cmd) = DeeplinkCommand::parse_url(url) {
                 let _ = deeplink_tx.send(cmd);
             } else {
-                warn!(url, "unknown pulsar:// command — ignoring");
+                warn!(url, "unknown deep-link command — ignoring");
             }
         }
     });
@@ -144,13 +138,6 @@ fn main() -> Result<()> {
         // intents; the session itself is the agent's, and every observation
         // republishes it into this global.
         cx.set_global(windows::add_device::PairingUi::Idle);
-
-        // The Settings → Assets buttons drive the asset sync (which lives on
-        // the event loop) through this global.
-        cx.set_global(AssetControl(asset_ctrl_tx));
-
-        // Update checks are disabled in this Pulsar fork.
-        platform::installation::install(cx);
 
         // Wear the icon the user picked. An update replaces the bundle and
         // takes the icon with it, so this is a repair as much as a restore.
@@ -172,7 +159,6 @@ fn main() -> Result<()> {
                 persistence: config_persistence,
                 ipc_commands,
                 updates,
-                asset_commands,
                 deeplinks,
             },
             cx,

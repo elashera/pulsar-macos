@@ -16,7 +16,6 @@ openlogi-device = { path = "../openlogi-device", version = "0.9.0" }
 openlogi-fixture = { workspace = true, features = ["fs"] }
 openlogi-hid = { path = "../openlogi-hid", version = "0.9.0" }
 openlogi-camera = { path = "../openlogi-camera", version = "0.9.0" }
-openlogi-assets = { path = "../openlogi-assets", version = "0.9.0" }
 openlogi-ipc = { path = "../openlogi-ipc", version = "0.9.0" }
 atomic-write-file = { workspace = true }
 tarpc = { workspace = true }

@@ -25,9 +25,6 @@ enum Command {
     /// Lint hygiene that one clippy run cannot check.
     #[command(subcommand)]
     Lint(commands::lint::Command),
-    /// Release metadata tasks.
-    #[command(subcommand)]
-    Release(commands::release::Command),
 }
 
 fn main() -> Result<()> {
@@ -36,6 +33,5 @@ fn main() -> Result<()> {
         Command::Macos(command) => commands::macos::run(command),
         Command::Linux(command) => commands::linux::run(command),
         Command::Lint(command) => commands::lint::run(command),
-        Command::Release(command) => commands::release::run(command),
     }
 }

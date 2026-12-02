@@ -1,29 +1,22 @@
-//! Device asset resolution and cache management.
+//! Device asset resolution.
 //!
 //! At render time [`AssetResolver::resolve`] probes (in order):
 //!
-//! 1. The macOS app bundle's `Contents/Resources/assets/` — populated at
-//!    packaging time by `openlogi assets sync` and shipped with every
-//!    release. Zero network at end-user runtime.
-//! 2. The per-user cache at `~/.local/share/openlogi/assets/` —
-//!    populated by [`sync::load_registry`] and [`sync::sync_target`] when
-//!    they run (debug builds and the bundle-missing safety net).
+//! 1. The app bundle's `Contents/Resources/assets/`, which packaging fills
+//!    from this crate's `assets/` directory.
+//! 2. The per-user asset directory under the data dir. Nothing in the app
+//!    writes it; art placed there by hand is picked up at the next launch.
 //!
 //! Either tier missing the requested files falls through to the next, and
-//! ultimately to the synthetic silhouette. The write side ([`sync`]) always
-//! targets the user cache — the bundle is read-only.
+//! ultimately to the synthetic silhouette. Nothing is ever downloaded.
 //!
 //! A resolver reads each asset from disk once and answers from memory after
 //! that, because the device list is rebuilt on every agent snapshot and the
-//! files behind it only change when a download lands or the cache is cleared.
-//! Both of those replace the resolver (see `runtime.rs`), and that is the only
-//! invalidation there is.
+//! files behind it do not change while the app runs.
 
 mod glow;
 mod images;
 mod paths;
-pub(crate) mod queries;
-pub mod sync;
 
 pub(crate) use self::glow::GlowGeometry;
 
@@ -32,10 +25,9 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use openlogi_assets::http::safe_component_path;
 use openlogi_assets::{
     BUTTONS_RENDER_FILES, DepotManifest, DeviceEntry, FRONT_RENDER_FILES, Index, METADATA_FILES,
-    Metadata,
+    Metadata, safe_component_path,
 };
 use openlogi_core::device::{DeviceKind, DeviceModelInfo};
 use tracing::{debug, warn};
@@ -47,29 +39,6 @@ use self::images::{
 };
 pub(crate) use self::paths::user_cache_root;
 use self::paths::{bundle_assets_root, load_index};
-
-/// Total bytes of the per-user asset cache — the tier [`sync`] writes and
-/// [`clear_cache`] removes. The read-only app bundle (release builds) is a
-/// separate tier and isn't counted.
-#[must_use]
-pub fn cache_size_bytes() -> u64 {
-    WalkDir::new(user_cache_root())
-        .into_iter()
-        .filter_map(Result::ok)
-        .filter(|entry| entry.file_type().is_file())
-        .map(|entry| entry.metadata().map_or(0, |m| m.len()))
-        .sum()
-}
-
-/// Delete the per-user asset cache. The next sync re-fetches what the
-/// connected devices need; on a release build the bundled art keeps serving
-/// in the meantime. A missing cache is treated as already clear.
-pub fn clear_cache() -> std::io::Result<()> {
-    match std::fs::remove_dir_all(user_cache_root()) {
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        other => other,
-    }
-}
 
 /// Remove the legacy pre-rendered keyboard glow overlays (`glow-<hex>.png`, plus
 /// any `.tmp` left by an interrupted write) the old overlay path baked into each
@@ -92,26 +61,6 @@ fn cleanup_glow_pngs_in(root: &Path) {
         if name.starts_with("glow-") && (name.ends_with(".png") || name.ends_with(".png.tmp")) {
             let _ = std::fs::remove_file(file.path());
         }
-    }
-}
-
-/// Reveal the asset cache directory in the OS file manager (Finder on macOS),
-/// creating it first so there's something to open.
-pub fn reveal_cache_in_file_manager() {
-    let root = user_cache_root();
-    if let Err(e) = std::fs::create_dir_all(&root) {
-        warn!(error = %e, path = %root.display(), "could not create cache dir to reveal");
-        return;
-    }
-    open_in_file_manager(&root);
-}
-
-/// Open `path` in the platform file manager. `opener` dispatches per OS
-/// (Finder / Explorer / xdg-open), so no `#[cfg]` split — the old macOS-only
-/// gating left the Settings → Assets "Open" button silently dead elsewhere.
-fn open_in_file_manager(path: &Path) {
-    if let Err(e) = opener::open(path) {
-        warn!(error = %e, "could not open cache dir in the file manager");
     }
 }
 
@@ -215,20 +164,16 @@ enum AssetKey {
 }
 
 pub struct AssetResolver {
-    /// Read-time search order. Bundle root (if present) comes first so
-    /// release builds never touch the user cache; the user cache comes
-    /// second so what [`sync`] writes is visible to the next resolver.
+    /// Read-time search order: the bundle root (if present), then the
+    /// per-user asset directory.
     read_roots: Vec<PathBuf>,
-    /// Where [`sync`] is allowed to write. Always the per-user dir — the
-    /// bundle is read-only inside the signed `.app`.
+    /// The per-user asset directory.
     write_root: PathBuf,
-    /// `true` when a populated bundle root was discovered; release builds
-    /// skip the network sync in that case.
+    /// `true` when a populated bundle root was discovered.
     has_bundle: bool,
     index: Option<Index>,
-    /// Every asset this resolver has found on disk. Never evicted: what is on
-    /// disk changes only through a download or a cleared cache, and the
-    /// runtime answers both by building a new resolver.
+    /// Every asset this resolver has found on disk. Never evicted: the files
+    /// do not change while the app runs.
     resolved: RefCell<HashMap<AssetKey, ResolvedAsset>>,
 }
 
@@ -253,7 +198,7 @@ impl AssetResolver {
         }
     }
 
-    /// The per-user cache root, where [`sync`] writes.
+    /// The per-user asset directory.
     pub fn cache_root(&self) -> &Path {
         &self.write_root
     }

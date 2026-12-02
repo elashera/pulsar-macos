@@ -7,16 +7,12 @@ name: Stale allows
 #
 # One lane locally: `cargo xtask lint sweep-allows`; the verdict across lanes:
 # `cargo xtask lint merge-allows <reports…>`.
+# Manual only. These jobs target the upstream project's Namespace runners, which
+# this fork does not have, so nothing here starts on a push, a pull request or a
+# schedule. `cargo xtask ci` runs the same jobs locally.
 on:
-  schedule:
-    # Mondays, 05:41 UTC: after the weekly Nix build, before the work week.
-    - cron: "41 5 * * 1"
   workflow_dispatch:
-  pull_request:
-    paths:
-      - "xtask/src/commands/lint.rs"
-      - "xtask/src/commands/lint/**"
-      - ".github/workflows/stale-allows.yml"
+
 permissions:
   contents: read
 concurrency:

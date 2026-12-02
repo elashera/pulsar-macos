@@ -133,6 +133,14 @@ pub type HotplugStream = Box<dyn Stream<Item = HotplugEvent> + Send + Unpin>;
 /// correlation. A few devices need a bare output report written with no reply
 /// expected — Logitech's Litra lights, driven over their own vendor protocol —
 /// and that is all this is for.
+// `allow`, not `expect`: `#[async_trait]` puts `#[must_use]` on the methods it
+// generates, and rustc does not credit an expectation with a lint raised
+// inside a macro expansion.
+#[expect(clippy::allow_attributes, reason = "see above")]
+#[allow(
+    clippy::double_must_use,
+    reason = "the attribute comes from the `#[async_trait]` expansion"
+)]
 #[async_trait]
 pub trait RawWriter: Send + Sync {
     /// Write one output report, report id included as the first byte.
@@ -150,6 +158,14 @@ pub trait RawWriter: Send + Sync {
 /// Opening is only defined for a node a previous [`Self::enumerate`] reported:
 /// a backend may hold OS handles from that enumeration rather than re-finding
 /// the node, so an unknown [`NodeInfo`] is [`BackendError::Disconnected`].
+// `allow`, not `expect`: `#[async_trait]` puts `#[must_use]` on the methods it
+// generates, and rustc does not credit an expectation with a lint raised
+// inside a macro expansion.
+#[expect(clippy::allow_attributes, reason = "see above")]
+#[allow(
+    clippy::double_must_use,
+    reason = "the attribute comes from the `#[async_trait]` expansion"
+)]
 #[async_trait]
 pub trait HidBackend: Send + Sync {
     /// Every HID node the host currently reports.

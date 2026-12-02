@@ -6,10 +6,9 @@ use super::{AppState, StateEvent};
 use crate::platform::app_icon::AppIconExt as _;
 use gpui_kit::component::ThemeMode;
 use openlogi_core::config::{
-    AppIcon, AppSettings, Appearance, AssetSourcePreference, DeviceViewMode, MomentumScrolling,
-    MouseProfileTarget, ThumbwheelSensitivity, UiScale, VerticalScrollSensitivity,
+    AppIcon, AppSettings, Appearance, DeviceViewMode, MomentumScrolling, MouseProfileTarget,
+    ThumbwheelSensitivity, UiScale, VerticalScrollSensitivity,
 };
-use openlogi_core::update_feed::UpdateChannel;
 
 impl AppState {
     /// App-wide settings backing the Settings window (launch-at-login,
@@ -55,43 +54,6 @@ impl AppState {
         self.config
             .edit(|config| config.app_settings.show_in_menu_bar = enabled);
         self.persist_and_reload("show-in-menu-bar setting");
-        StateEvent::SettingsChanged.into()
-    }
-    /// Toggle the opt-in update check and persist it. No immediate side effect
-    /// beyond the next launch reading the new value. An already-set value
-    /// writes nothing and is still reported.
-    pub fn commit_check_for_updates(&mut self, enabled: bool) -> StateEvents {
-        if self.config.app_settings.check_for_updates == enabled {
-            return StateEvent::SettingsChanged.into();
-        }
-        self.config
-            .edit(|config| config.app_settings.check_for_updates = enabled);
-        self.persist_config("update-check setting");
-        StateEvent::SettingsChanged.into()
-    }
-    /// Pick the update channel and persist it. The updater reads it at the
-    /// next launch, so there is no immediate side effect here. An
-    /// already-picked channel writes nothing and is still reported.
-    pub fn commit_update_channel(&mut self, channel: UpdateChannel) -> StateEvents {
-        if self.config.app_settings.update_channel == Some(channel) {
-            return StateEvent::SettingsChanged.into();
-        }
-        self.config
-            .edit(|config| config.app_settings.update_channel = Some(channel));
-        self.persist_config("update-channel setting");
-        StateEvent::SettingsChanged.into()
-    }
-    /// Toggle opt-in automatic install and persist it. The launch-time updater
-    /// observer reads this live, so a newer version found after this is enabled
-    /// downloads and stages on its own; no immediate side effect here. An
-    /// already-set value writes nothing and is still reported.
-    pub fn commit_auto_install_updates(&mut self, enabled: bool) -> StateEvents {
-        if self.config.app_settings.auto_install_updates == enabled {
-            return StateEvent::SettingsChanged.into();
-        }
-        self.config
-            .edit(|config| config.app_settings.auto_install_updates = enabled);
-        self.persist_config("auto-install setting");
         StateEvent::SettingsChanged.into()
     }
     /// Persist the light/dark appearance preference. The caller re-applies the
@@ -441,38 +403,6 @@ impl AppState {
         self.config
             .edit(|config| config.app_settings.vertical_scroll_sensitivity = sensitivity);
         self.persist_and_reload("vertical scroll sensitivity");
-        StateEvent::SettingsChanged.into()
-    }
-    pub fn commit_auto_download_assets(&mut self, enabled: bool) -> StateEvents {
-        if self.config.app_settings.auto_download_assets == enabled {
-            return StateEvent::SettingsChanged.into();
-        }
-        self.config
-            .edit(|config| config.app_settings.auto_download_assets = enabled);
-        self.persist_config("auto-download-assets setting");
-        StateEvent::SettingsChanged.into()
-    }
-    /// Persist the preferred device-asset source. The Settings view requests a
-    /// refresh separately when automatic downloads are enabled, so this setter
-    /// remains side-effect-free beyond configuration I/O.
-    pub fn commit_asset_source(&mut self, source: AssetSourcePreference) -> StateEvents {
-        if self.config.app_settings.asset_source == source {
-            return StateEvent::SettingsChanged.into();
-        }
-        self.config
-            .edit(|config| config.app_settings.asset_source = source);
-        self.persist_config("asset-source setting");
-        StateEvent::SettingsChanged.into()
-    }
-    /// Record the answer to the first-run update-check prompt: enable (or leave
-    /// disabled) the check, and mark the prompt as seen so it never reappears.
-    /// Persists once.
-    pub fn record_update_consent(&mut self, enabled: bool) -> StateEvents {
-        self.config.edit(|config| {
-            config.app_settings.check_for_updates = enabled;
-            config.app_settings.update_prompt_seen = true;
-        });
-        self.persist_config("update-check consent");
         StateEvent::SettingsChanged.into()
     }
     /// The stored UI-language preference: `Some(code)` for an explicit choice,

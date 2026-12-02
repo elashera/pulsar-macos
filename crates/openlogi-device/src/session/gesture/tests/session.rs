@@ -460,9 +460,10 @@ async fn identification_signals_a_listening_dpi_control_and_restores_it() {
         );
         stop.send(CaptureSessionStop::Shutdown).unwrap();
     };
-    let (outcome, ()) = tokio::time::timeout(std::time::Duration::from_secs(2), async {
-        tokio::join!(capture, press_and_stop)
-    })
+    let (outcome, ()) = Box::pin(tokio::time::timeout(
+        std::time::Duration::from_secs(2),
+        async { tokio::join!(capture, press_and_stop) },
+    ))
     .await
     .expect("the first report after readiness reaches the listening session");
     assert!(matches!(outcome, Ok(CaptureSessionOutcome::Restored)));

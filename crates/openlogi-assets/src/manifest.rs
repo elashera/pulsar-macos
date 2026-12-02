@@ -37,7 +37,7 @@ use std::path::Path;
 use serde::Deserialize;
 
 use crate::error::AssetError;
-use crate::http;
+use crate::files;
 
 /// Top-level `manifest.json` document.
 #[derive(Debug, Deserialize)]
@@ -65,7 +65,7 @@ pub struct ManifestResource {
 impl DepotManifest {
     /// Load and parse a `manifest.json` from disk.
     pub fn load_from(path: &Path) -> Result<Self, AssetError> {
-        http::load_json(path)
+        files::load_json(path)
     }
 
     /// Returns the `device_image` filename for the variant matching

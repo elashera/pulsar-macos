@@ -14,7 +14,6 @@ use crate::binding::ButtonId;
 use crate::color::Rgb;
 use crate::device::ChangedOnLight;
 use crate::hid::{LightCommand, SmartShiftAutoDisengage, SmartShiftThreshold, TunableTorque};
-use crate::update_feed::UpdateChannel;
 
 /// Light/dark appearance preference. `System` follows the OS appearance (the
 /// historical behaviour); `Light` / `Dark` force a mode regardless of the OS.
@@ -118,24 +117,19 @@ impl AppIcon {
     }
 }
 
-/// Preferred source for on-demand device assets.
+/// A setting earlier builds wrote and this one has no use for: the update
+/// checks and device-image downloads Pulsar does not have.
 ///
-/// `Automatic` races every built-in mirror; the other variants pin a sync to
-/// one source. The GUI maps this persisted preference to the shared asset
-/// client's source type, keeping endpoint URLs and npm routing out of config.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum AssetSourcePreference {
-    /// Use the first healthy built-in mirror.
-    #[default]
-    Automatic,
-    /// Use OpenLogi's official asset endpoint.
-    #[serde(rename = "openlogi")]
-    OpenLogi,
-    /// Use the versioned endpoint on Cloudflare's network.
-    Cloudflare,
-    /// Use the versioned npm packages through Fastly's network.
-    Fastly,
+/// [`AppSettings`] rejects unknown keys, so each retired key stays declared to
+/// keep an existing file loading. Whatever value it holds is discarded, and
+/// the key is not written back.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Retired;
+
+impl<'de> Deserialize<'de> for Retired {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        serde::de::IgnoredAny::deserialize(deserializer).map(|_| Self)
+    }
 }
 
 /// Which application supplies per-app mouse button bindings.
@@ -173,33 +167,24 @@ pub struct AppSettings {
     /// keeps the value it saved.
     #[serde(default = "default_true")]
     pub launch_at_login: bool,
-    /// Opt-in update check (P2.8). **Off by default** to honour the
-    /// README's "no telemetry, no auto-update poller" promise. When true,
-    /// the app makes exactly one `HEAD /repos/AprilNEA/OpenLogi/releases/
-    /// latest` request per launch and logs whether a newer version is
-    /// available — no automatic download.
-    #[serde(default)]
-    pub check_for_updates: bool,
-    /// Opt-in automatic install. When true *and* [`Self::check_for_updates`]
-    /// surfaces a newer version, the GUI downloads and stages it in the
-    /// background; the update is applied on the next restart (never mid-session,
-    /// and never auto-relaunched). **Off by default** — it only acts after a
-    /// check the user already opted into, and stays inert in unsigned dev builds
-    /// where verification fails closed.
-    #[serde(default)]
-    pub auto_install_updates: bool,
-    /// True once the first-run "check for updates?" prompt has been answered
-    /// (either way), so it is never shown again. The prompt is how a
-    /// privacy-conscious default of `check_for_updates = false` still lets a
-    /// user opt in on first launch.
-    #[serde(default)]
-    pub update_prompt_seen: bool,
-    /// The update channel picked in Settings → Updates, or `None` to follow
-    /// the running version's channel (see [`UpdateChannel::followed`]). The
-    /// updater reads it once per launch, so a change applies after a restart.
-    /// Omitted from the file until a user picks a channel.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub update_channel: Option<UpdateChannel>,
+    /// Retired; see [`Retired`].
+    #[serde(default, skip_serializing)]
+    pub check_for_updates: Retired,
+    /// Retired; see [`Retired`].
+    #[serde(default, skip_serializing)]
+    pub auto_install_updates: Retired,
+    /// Retired; see [`Retired`].
+    #[serde(default, skip_serializing)]
+    pub update_prompt_seen: Retired,
+    /// Retired; see [`Retired`].
+    #[serde(default, skip_serializing)]
+    pub update_channel: Retired,
+    /// Retired; see [`Retired`].
+    #[serde(default, skip_serializing)]
+    pub auto_download_assets: Retired,
+    /// Retired; see [`Retired`].
+    #[serde(default, skip_serializing)]
+    pub asset_source: Retired,
     /// Whether OpenLogi shows a macOS menu-bar (status item) icon — and, on
     /// Windows, the notification-area (tray) icon. `true` (default) → the
     /// agent is visible in the menu bar / tray; `false` → it runs with no
@@ -245,18 +230,6 @@ pub struct AppSettings {
     /// Defaults to the icon the app is signed with.
     #[serde(default)]
     pub app_icon: AppIcon,
-    /// Whether the GUI automatically downloads device images from the selected
-    /// source when a device appears. `true` (default) keeps the current behavior;
-    /// `false` makes no asset network requests at all (the app falls back to
-    /// bundled art and the synthetic silhouette). A manual "Refresh assets" in
-    /// Settings still fetches on demand regardless.
-    #[serde(default = "default_true")]
-    pub auto_download_assets: bool,
-    /// Preferred mirror for automatic and manual device-asset downloads.
-    /// Defaults to racing all built-in mirrors; `OPENLOGI_ASSETS` remains a
-    /// process-level override for development and diagnostics.
-    #[serde(default)]
-    pub asset_source: AssetSourcePreference,
     /// UI language as a BCP-47-ish locale code matching the GUI's bundled
     /// locales (e.g. `"en"`, `"de"`, `"pt-BR"`, `"zh-CN"`, `"zh-TW"`; see the
     /// GUI's `i18n::SUPPORTED`). `None` means "follow the system locale", which
@@ -499,17 +472,17 @@ impl Default for AppSettings {
     fn default() -> Self {
         Self {
             launch_at_login: true,
-            check_for_updates: false,
-            auto_install_updates: false,
-            update_prompt_seen: false,
-            update_channel: None,
+            check_for_updates: Retired,
+            auto_install_updates: Retired,
+            update_prompt_seen: Retired,
+            update_channel: Retired,
             show_in_menu_bar: true,
             capture_mouse_events: true,
             smooth_scroll: false,
             vertical_scroll_sensitivity: VerticalScrollSensitivity::DEFAULT,
             momentum_scrolling: MomentumScrolling::default(),
-            auto_download_assets: true,
-            asset_source: AssetSourcePreference::Automatic,
+            auto_download_assets: Retired,
+            asset_source: Retired,
             language: None,
             thumbwheel_sensitivity: ThumbwheelSensitivity::DEFAULT,
             appearance: Appearance::System,
@@ -698,7 +671,6 @@ impl Default for MomentumScrolling {
 
 /// serde default for the on-by-default [`AppSettings`] toggles
 /// ([`AppSettings::show_in_menu_bar`], [`AppSettings::capture_mouse_events`],
-/// [`AppSettings::auto_download_assets`],
 /// [`AppSettings::low_battery_notifications`],
 /// [`AppSettings::animate_desktop_switch`]), so configs predating a field keep
 /// the out-of-the-box behavior.

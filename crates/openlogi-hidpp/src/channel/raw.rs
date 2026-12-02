@@ -29,6 +29,14 @@ const LONG_REPORT_USAGE: u16 = 0x0002;
 /// communication. If a specific channel supports HID++ is determined at a later
 /// stage and is not directly related to potential implementations of this
 /// trait.
+// `allow`, not `expect`: `#[async_trait]` puts `#[must_use]` on the methods it
+// generates, and rustc does not credit an expectation with a lint raised
+// inside a macro expansion.
+#[expect(clippy::allow_attributes, reason = "see above")]
+#[allow(
+    clippy::double_must_use,
+    reason = "the attribute comes from the `#[async_trait]` expansion"
+)]
 #[async_trait]
 pub trait RawHidChannel: Sync + Send + 'static {
     /// Provides the vendor ID of the connected HID device.
