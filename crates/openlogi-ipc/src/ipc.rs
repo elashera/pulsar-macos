@@ -195,6 +195,8 @@ pub use succession::Identity;
 ///      them — a device's move to another Easy-Switch channel, bound to a
 ///      button or an Actions Ring slot.
 /// v47: Pulsar button identification and explicit bare-modifier taps.
+///      `Action::{ToggleMicrophoneMute, MuteMicrophone, UnmuteMicrophone}`
+///      appended — the default input device's own mute switch.
 pub const PROTOCOL_VERSION: u32 = 47;
 
 /// Commands for a transient mouse-button identification session.

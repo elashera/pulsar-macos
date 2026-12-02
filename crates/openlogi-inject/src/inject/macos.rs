@@ -56,6 +56,11 @@ mod main_thread;
     reason = "Accessibility element creation and actions are unsafe FFI calls"
 )]
 mod menu_shortcut;
+#[expect(
+    unsafe_code,
+    reason = "the CoreAudio property API has no objc2 bindings in the tree"
+)]
+mod microphone;
 mod scroll;
 /// Space switches — DockSwipe events, instant or a timed slide, or the user's
 /// Space shortcut for a slide — with read-only, per-display Space
@@ -279,6 +284,7 @@ fn dispatch_native(native: NativeAction) {
         // synthesised power key), so ask powermanagement directly. `pmset
         // sleepnow` works for the console user without privileges.
         NativeAction::Sleep => sleep_system(),
+        NativeAction::Microphone(request) => microphone::apply(request),
     }
 }
 

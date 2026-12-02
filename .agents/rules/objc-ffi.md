@@ -48,6 +48,7 @@ files; **keep this table in sync when you add or move one**:
 | `openlogi-inject/src/inject/macos/menu_shortcut.rs` | the hidden probe `NSMenu` AppKit remaps for the keyboard layout, and pressing the frontmost app's matching menu item through AX |
 | `openlogi-inject/src/inject/macos/{app_services,dock,symbolic_hotkey}.rs` | the `dlopen`'d private SPIs: `CoreDockSendNotification` and the CGS symbolic-hotkey trio |
 | `openlogi-inject/src/inject/macos/keyboard_layout.rs` | the active keyboard layout's `uchr` data (Text Input Source Services, read on the main thread) and `UCKeyTranslate` over it |
+| `openlogi-inject/src/inject/macos/microphone.rs` | the CoreAudio property calls that read and set the default input device's mute switch |
 | `openlogi-inject/src/inject/macos/main_thread.rs` | the bounded hand-off of main-thread work from the action worker to the main queue (`dispatch2`) |
 | `openlogi-inject/src/inject/macos/virtual_keyboard/device.rs` | the `IOHIDUserDevice` virtual keyboard that key synthesis types through: its creation (which needs the `com.apple.developer.hid.virtual.device` entitlement) and its timestamped input reports. The report state in `virtual_keyboard.rs` above it is safe code |
 | `openlogi-overlay/src/platform.rs` | the Actions Ring helper's window policy: accessory activation, a non-activating panel that a click does not make key, the `NSEvent` global click-away monitor (`block2`), and `CGGetActiveDisplayList` / `CGDisplayBounds` |
@@ -239,6 +240,8 @@ its single user. The current set, all deliberate:
   typed framework crate in the tree.
 - `openlogi-agent-core/src/watchers/camera.rs`: the CoreMediaIO property API —
   same reason.
+- `openlogi-inject/src/inject/macos/microphone.rs`: the CoreAudio
+  `AudioObject*` property API — no `objc2-core-audio` in the tree.
 - `openlogi-inject`: the `dlopen`/`dlsym`-resolved private SPIs
   (`CoreDockSendNotification`, the CGS symbolic-hotkey trio), and in
   `keyboard_layout.rs` Text Input Source Services, `LMGetKbdType`, and

@@ -203,6 +203,22 @@ pub enum NativeAction {
     CaptureRegion,
     /// Put the computer to sleep.
     Sleep,
+    /// Switch the default input device's mute.
+    Microphone(MicrophoneMute),
+}
+
+/// What a microphone action does to the default input device's mute switch.
+///
+/// The mute is the device's own switch, never its input volume: a volume of
+/// zero keeps the device open and loses the level the user chose.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum MicrophoneMute {
+    /// Mute a live microphone, unmute a muted one.
+    Toggle,
+    /// Mute it.
+    Mute,
+    /// Unmute it.
+    Unmute,
 }
 
 /// A power-user scripting escape hatch, borrowed from the originating
@@ -264,6 +280,15 @@ impl Action {
             Action::Screenshot => Effect::Native(NativeAction::Screenshot),
             Action::CaptureRegion => Effect::Native(NativeAction::CaptureRegion),
             Action::Sleep => Effect::Native(NativeAction::Sleep),
+            Action::ToggleMicrophoneMute => {
+                Effect::Native(NativeAction::Microphone(MicrophoneMute::Toggle))
+            }
+            Action::MuteMicrophone => {
+                Effect::Native(NativeAction::Microphone(MicrophoneMute::Mute))
+            }
+            Action::UnmuteMicrophone => {
+                Effect::Native(NativeAction::Microphone(MicrophoneMute::Unmute))
+            }
 
             Action::PlayPause => Effect::Media(MediaKey::PlayPause),
             Action::NextTrack => Effect::Media(MediaKey::NextTrack),

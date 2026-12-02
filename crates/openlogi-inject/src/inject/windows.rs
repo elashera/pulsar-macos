@@ -297,6 +297,9 @@ fn dispatch_native(native: NativeAction) {
         NativeAction::Sleep => {
             tracing::debug!("Sleep has no Windows synthesis yet — action skipped");
         }
+        NativeAction::Microphone(_) => {
+            tracing::debug!("microphone mute has no Windows backend yet — action skipped");
+        }
     }
 }
 

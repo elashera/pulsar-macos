@@ -104,7 +104,10 @@ pub(crate) fn action_icon_path(action: &Action) -> &'static str {
         Action::PrevTrack => "action-icons/skip-back.svg",
         Action::VolumeUp => "action-icons/volume-2.svg",
         Action::VolumeDown => "action-icons/volume-1.svg",
-        Action::MuteVolume => "action-icons/volume-x.svg",
+        Action::MuteVolume
+        | Action::ToggleMicrophoneMute
+        | Action::MuteMicrophone
+        | Action::UnmuteMicrophone => "action-icons/volume-x.svg",
         Action::CycleDpiPresets
         | Action::SetDpiPreset(_)
         | Action::TogglePrecisionMode

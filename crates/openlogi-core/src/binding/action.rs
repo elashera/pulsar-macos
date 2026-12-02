@@ -266,6 +266,14 @@ pub enum Action {
     EasySwitchChannel3,
     /// Press and immediately release a bare modifier set.
     TapModifier(BareModifiers),
+    /// Mute the default input device if it is live, unmute it otherwise.
+    /// This is the device's own mute switch, not its input volume. See
+    /// [`MicrophoneMute`]. Appended — variant order is wire format.
+    ToggleMicrophoneMute,
+    /// Mute the default input device.
+    MuteMicrophone,
+    /// Unmute the default input device.
+    UnmuteMicrophone,
 }
 
 /// Which of a held chord's keys stay down for the lifetime of the press.
@@ -377,6 +385,9 @@ macro_rules! for_each_unit_action {
             VolumeUp "Volume Up" "actions.volume_up" Media Volume,
             VolumeDown "Volume Down" "actions.volume_down" Media VolumeDown,
             MuteVolume "Mute" "actions.mute" Media Mute,
+            ToggleMicrophoneMute "Toggle Microphone" "actions.toggle_microphone" Media Mute not_pickable,
+            MuteMicrophone "Mute Microphone" "actions.mute_microphone" Media Mute not_pickable,
+            UnmuteMicrophone "Unmute Microphone" "actions.unmute_microphone" Media Mute not_pickable,
             // DPI
             CycleDpiPresets "Cycle DPI Presets" "pointer.cycle_dpi_presets" Dpi Gauge,
             NextDpiPreset "Next DPI Preset" "pointer.next_dpi_preset" Dpi ArrowUp,
